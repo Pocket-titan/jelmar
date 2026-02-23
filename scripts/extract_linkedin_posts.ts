@@ -91,8 +91,6 @@ async function main() {
   let bio = _posts[0]?.bio || null;
   let json = JSON.stringify({ bio, posts }, null, 2);
 
-  console.log(`posts`, posts)
-
   await fs.writeFile(path.resolve(__dirname, "..", LINKEDIN_FOLDER, "linkedin_posts.json"), json);
   await browser.close();
 }

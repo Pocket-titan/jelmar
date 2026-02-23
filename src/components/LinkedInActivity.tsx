@@ -125,8 +125,6 @@ const Post = ({ post, bio, ...props }: { post: LinkedInPost; bio: LinkedInBio })
     .replaceAll(/<a([^>]*)>/g, "<span class='link'>")
     .replaceAll(/<\/a>/g, "</span>");
 
-  console.log(`props`, props)
-
   return (
     <MyListItem href={postUrl} target="_blank" {...props}>
       <First>

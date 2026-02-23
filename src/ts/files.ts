@@ -158,6 +158,7 @@ function remarkGetCodeFile() {
 async function doSerialize(source: string) {
   return await serialize<Record<string, unknown>, Frontmatter>(source, {
     parseFrontmatter: true,
+    blockJS: false,
     mdxOptions: {
       remarkPlugins: [remarkMath, remarkGetCodeFile, remarkGfm],
       rehypePlugins: [rehypeSlug],
@@ -243,11 +244,11 @@ export async function readFile(slug: string) {
 
   try {
     return await readMarkdownFile(`${slug}.mdx`);
-  } catch {}
+  } catch { }
 
   try {
     return await readMarkdownFile(`${slug}.md`);
-  } catch {}
+  } catch { }
 
   throw new Error(`No file found with slug ${slug}`);
 }
