@@ -27,6 +27,7 @@ const LinkedInActivity = ({
       <Title type="small-title"> LinkedIn activity </Title>
       {posts.length > 0 ? (
         posts
+          // .slice(0, 5)
           .slice(0, 2)
           .map((post) => <Post post={post} bio={bio} key={post.id} />)
       ) : (
@@ -104,13 +105,14 @@ const Second = styled.span`
   margin-bottom: 0.75rem;
 `;
 
-const Post = ({ post, bio }: { post: LinkedInPost; bio: LinkedInBio }) => {
+const Post = ({ post, bio, ...props }: { post: LinkedInPost; bio: LinkedInBio }) => {
   post.post_date_time;
   post.images;
   post.description;
   post.likes_count;
   post.comments_count;
-  const postUrl = `https://www.linkedin.com/feed/update/urn:li:activity:${post.id}`;
+  // const postUrl = `https://www.linkedin.com/feed/update/urn:li:activity:${post.id}`;
+  const postUrl = post.link;
 
   bio.username;
   bio.full_name;
@@ -123,8 +125,10 @@ const Post = ({ post, bio }: { post: LinkedInPost; bio: LinkedInBio }) => {
     .replaceAll(/<a([^>]*)>/g, "<span class='link'>")
     .replaceAll(/<\/a>/g, "</span>");
 
+  console.log(`props`, props)
+
   return (
-    <MyListItem href={postUrl} target="_blank">
+    <MyListItem href={postUrl} target="_blank" {...props}>
       <First>
         <Left>
           <Avatar
@@ -140,7 +144,8 @@ const Post = ({ post, bio }: { post: LinkedInPost; bio: LinkedInBio }) => {
             <Job>{bio.profile_description}</Job>
           </Who>
           <When>
-            {formatDateString(post.post_date_time) + " •"}
+            {/* {formatDateString(post.post_date_time) + " •"} */}
+            {post.time_ago}
             <LinkedInLogo
               style={{
                 marginLeft: "0.2rem",
@@ -153,7 +158,8 @@ const Post = ({ post, bio }: { post: LinkedInPost; bio: LinkedInBio }) => {
         </Right>
       </First>
       <Second dangerouslySetInnerHTML={{ __html: description }} />
-      <Images images={post.images_sk_img || []} />
+      {/* <Images images={post.images_sk_img || []} /> */}
+      <Images images={post.images || []} />
       {post.opengraph && post.opengraph}
     </MyListItem>
   );
@@ -278,6 +284,9 @@ type LinkedInPost = {
   shared_post_owner_description: string;
   reposted: string;
   order: string;
+
+  link: string;
+  time_ago: string;
 };
 
 type LinkedInBio = {

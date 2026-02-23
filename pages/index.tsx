@@ -1,3 +1,5 @@
+import fs from "fs/promises";
+import path from 'path';
 import type { InferGetStaticPropsType, GetStaticProps } from "next";
 import styled from "styled-components";
 import DefaultLayout from "src/layouts/DefaultLayout";
@@ -365,26 +367,11 @@ async function fetchGithub() {
 }
 
 async function fetchLinkedIn() {
-  // const app_file_server_url="https://data.accentapi.com/feed/";
-  // const check_url=post_url&&post_url.includes('&')?encodeURIComponent(post_url):post_url;
-  // const free_data_url=app_file_server_url.replace("feed/","get_fresh_url_tags.php")+'?post_id='+post_id+'&url='+check_url
-
   try {
-    const feed = await fetch("https://data.accentapi.com/feed/25417027.json");
-    const json = await feed.json();
+    const json = JSON.parse(await fs.readFile(path.resolve(process.cwd(), "linkedin/linkedin_posts.json"), "utf-8"));
 
-    const posts = (await Promise.all(
-      (json.posts || []).map(async (post: any) => {
-        // if (post.post_url) {
-        //   const res = await fetch(post.post_url);
-        //   const html = await res.text();
-        //   console.log("html", html);
-        // }
-
-        return post;
-      })
-    )) as LinkedInPost[];
-    const bio = (json.bio || {}) as LinkedInBio;
+    let posts = json.posts as LinkedInPost[];
+    let bio = json.bio as LinkedInBio;
 
     return { posts, bio };
   } catch (err) {
