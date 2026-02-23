@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "build-script": "cd src/ts/script && webpack",
-    "convert-notebooks": "cd scripts && yarn && yarn run convert-notebooks"
+    "convert-notebooks": "cd scripts && yarn && yarn run convert-notebooks",
+    "extract-linkedin-posts": "cd scripts && yarn && yarn run extract-linkedin-posts"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.2",
@@ -30,7 +31,7 @@
     "image-size": "^1.1.1",
     "lodash": "^4.17.21",
     "next": "^14.2.4",
-    "next-mdx-remote": "^5.0.0",
+    "next-mdx-remote": "6.0.0",
     "raw-loader": "^4.0.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

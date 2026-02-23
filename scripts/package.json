@@ -2,7 +2,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "convert-notebooks": "NODE_OPTIONS='--no-warnings --experimental-specifier-resolution=node --loader ts-node/esm' ts-node convert_notebooks.ts"
+    "convert-notebooks": "NODE_OPTIONS='--no-warnings --experimental-specifier-resolution=node --loader ts-node/esm' ts-node convert_notebooks.ts",
+    "extract-linkedin-posts":  "ts-node extract_linkedin_posts.ts"
   },
   "dependencies": {
     "image-size": "^1.1.1",
