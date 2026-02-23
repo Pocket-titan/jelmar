@@ -14,6 +14,8 @@ const GitHubList = styled(List)`
 `;
 
 const GitHubActivity = ({ events }: { events: GitHubEvent[] }) => {
+  console.log(`events`, events)
+
   const filteredEvents = events
     .filter(({ type }) =>
       ["WatchEvent", "CreateEvent", "PushEvent"].includes(type)
@@ -24,8 +26,6 @@ const GitHubActivity = ({ events }: { events: GitHubEvent[] }) => {
         acc.length > 0 &&
         acc[acc.length - 1].type === "PushEvent" &&
         curr.type === "PushEvent" &&
-        curr.payload.commits &&
-        "commits" in acc[acc.length - 1].payload &&
         acc[acc.length - 1].repo.id === curr.repo.id &&
         new Date(curr.created_at).getTime() -
           new Date(acc[acc.length - 1].created_at).getTime() <
@@ -34,10 +34,8 @@ const GitHubActivity = ({ events }: { events: GitHubEvent[] }) => {
         acc[acc.length - 1] = {
           ...acc[acc.length - 1],
           payload: {
-            ...acc[acc.length - 1].payload,
-            commits: (acc[acc.length - 1] as PushEvent).payload.commits!.concat(
-              curr.payload.commits!
-            ),
+            ...curr.payload,
+            num_commits: ((acc[acc.length - 1] as PushEvent).payload.num_commits || 1) + 1,
           } as any,
         };
       } else {
@@ -83,12 +81,12 @@ const getUrl = ({ type, repo, payload }: GitHubEvent) => {
       case "WatchEvent":
         return repo.url.replace("api.", "").replace("/repos", "");
       case "PushEvent": {
-        if (payload.commits && payload.commits.length > 0) {
-          return payload.commits[0].url
-          .replace("api.", "")
-          .replace("/repos", "")
-          .replace("commits", "commit");
-        }
+        // if (payload.commits && payload.commits.length > 0) {
+        //   return payload.commits[0].url
+        //   .replace("api.", "")
+        //   .replace("/repos", "")
+        //   .replace("commits", "commit");
+        // }
 
         return repo.url.replace("api.", "")
           .replace("/repos", "") + "/commit/" + payload.head;
@@ -121,7 +119,7 @@ const getEventText = (event: GitHubEvent) => {
 
     switch (event.type) {
       case "PushEvent": {
-        const amount = event.payload.commits?.length || 1;
+        const amount = event.payload.num_commits || 1;
 
         return (
           <span>
@@ -219,8 +217,9 @@ interface PushPayload {
   ref: string;
   head: string;
   before: string;
-  distinct_size?: number;
-  commits?: Commit[];
+  // distinct_size?: number;
+  // commits?: Commit[];
+  num_commits?: number;
 }
 
 interface CreatePayload {
