@@ -3,6 +3,14 @@ import { GrReturn } from "react-icons/gr";
 import Code from "../Code";
 import { BREAKPOINTS } from "@ts/theme";
 import { isBase64 } from "@ts/utils";
+import type {
+  NotebookCodeCell,
+  NotebookOutput,
+  ExecuteResultOutput,
+  DisplayDataOutput,
+  StreamOutput,
+  ErrorOutput,
+} from "@ts/notebook";
 import {
   ComponentProps,
   DetailedHTMLProps,
@@ -26,7 +34,11 @@ const CellWrapper = styled.div<{ $margin: string }>`
 
 const MARGIN_BETWEEN_INPUT_AND_OUTPUT = "0.5em";
 
-const Cell = ({ cell: { source, metadata, outputs } }: { cell: CodeCell }) => {
+const Cell = ({
+  cell: { source, metadata, outputs },
+}: {
+  cell: NotebookCodeCell;
+}) => {
   return (
     <CellWrapper
       $margin={
@@ -123,14 +135,14 @@ const Text = styled(Code)`
   }
 `;
 
-const Outputs = ({ outputs }: { outputs: Output[] }) => (
+const Outputs = ({ outputs }: { outputs: NotebookOutput[] }) => (
   <OutputsWrapper>
     {outputs.map((x, i) => {
       let Component: any;
 
       switch (x.output_type) {
         case "execute_result": {
-          const { data } = x as ExecuteOutput;
+          const { data } = x as ExecuteResultOutput;
 
           if (!data || !data["text/plain"]) {
             Component = null;
@@ -145,7 +157,7 @@ const Outputs = ({ outputs }: { outputs: Output[] }) => (
           break;
         }
         case "display_data": {
-          const { data, metadata } = x as DisplayOutput;
+          const { data, metadata } = x as DisplayDataOutput;
 
           if (!data || !data["image/png"]) {
             Component = null;
@@ -201,44 +213,5 @@ const Outputs = ({ outputs }: { outputs: Output[] }) => (
     })}
   </OutputsWrapper>
 );
-
-type CodeCell = {
-  cell_type: "code";
-  execution_count: number | null;
-  metadata: {
-    language?: string;
-    tags?: string[];
-  };
-  outputs: Output[];
-  source: string[];
-};
-
-type ExecuteOutput = {
-  output_type: "execute_result";
-  data: Record<string, any>;
-  metadata: Record<string, any>;
-  execution_count: number;
-};
-
-type DisplayOutput = {
-  output_type: "display_data";
-  data: Record<string, any>;
-  metadata: Record<string, any>;
-};
-
-type StreamOutput = {
-  output_type: "stream";
-  name: "stdout";
-  text: string[];
-};
-
-type ErrorOutput = {
-  output_type: "error";
-  ename: string;
-  evalue: string;
-  traceback: string[];
-};
-
-type Output = ExecuteOutput | DisplayOutput | StreamOutput | ErrorOutput;
 
 export default Cell;

@@ -196,6 +196,7 @@ const getIcon = (() => {
   cache.set("__folder", [FaFolder, "#ffca28"]);
   cache.set("__openedFolder", [FaFolderOpen, "#ffca28"]);
 
+  // eslint-disable-next-line react/display-name -- icon factory, not a component
   return (key: string) => {
     if (cache.has(key)) {
       const res = cache.get(key)!;

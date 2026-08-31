@@ -12,6 +12,7 @@ import { math } from "micromark-extension-math";
 import { toMarkdown } from "mdast-util-to-markdown";
 import { map } from "unist-util-map";
 import getImageSize from "image-size";
+import type { Notebook, NotebookCell, NotebookOutput } from "../src/ts/notebook";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -192,28 +193,33 @@ const mapCellOutput = async (
   i: string,
   slug: string
 ) => {
-  const { output_type, data } = output;
+  if (output.output_type !== "display_data") {
+    return output;
+  }
 
-  if (output_type === "display_data" && data["image/png"]) {
-    if (isBase64(data["image/png"])) {
-      const folder = `public/images/notebooks/${slug}`;
-      const filename = `cell_output_${i}.png`;
+  const { data } = output;
+  let png = data["image/png"];
 
-      const imgPath = saveDataUrl(data["image/png"], folder, filename);
-      data["image/png"] = imgPath;
-    }
+  if (!png) {
+    return output;
+  }
 
-    if (isPath(data["image/png"])) {
-      const { width, height } = getImageSize(
-        path.join("public", data["image/png"])
-      );
+  if (isBase64(png)) {
+    const folder = `public/images/notebooks/${slug}`;
+    const filename = `cell_output_${i}.png`;
 
-      output.metadata = {
-        ...(output.metadata || {}),
-        height,
-        width,
-      };
-    }
+    png = saveDataUrl(png, folder, filename);
+    data["image/png"] = png;
+  }
+
+  if (isPath(png)) {
+    const { width, height } = getImageSize(path.join("public", png));
+
+    output.metadata = {
+      ...(output.metadata || {}),
+      height,
+      width,
+    };
   }
 
   return output;
@@ -408,60 +414,7 @@ async function convertCellToMDX(cell: NotebookCell, slug: string, nr: number) {
   return "";
 }
 
-type NotebookOutputData = {
-  "text/plain"?: string[];
-  "image/png"?: string;
-};
-
-type NotebookOutput = {
-  data: NotebookOutputData;
-  execution_count: number | null;
-  metadata: Record<string, any>;
-  output_type: string;
-};
-
-type CodeCell = {
-  cell_type: "code";
-  execution_count: number | null;
-  metadata: Record<string, any>;
-  outputs: NotebookOutput[];
-  source: string[];
-};
-
-type MarkdownCell = {
-  cell_type: "markdown";
-  metadata: Record<string, any>;
-  source: string[];
-};
-
-type NotebookCell = CodeCell | MarkdownCell;
-
-type NotebookMetadata = {
-  kernelspec: {
-    display_name: string;
-    language: string;
-    name: string;
-  };
-  language_info: {
-    codemirror_mode: {
-      name: string;
-      version: number;
-    };
-    file_extension: string;
-    mimetype: string;
-    name: string;
-    nbconvert_exporter: string;
-    pygments_lexer: string;
-    version: string;
-  };
-};
-
-type Notebook = {
-  cells: NotebookCell[];
-  metadata: NotebookMetadata;
-  nbformat_minor: number;
-  nbformat: number;
-};
+// Notebook / cell / output types are shared with the renderer — see src/ts/notebook.ts.
 
 function isBase64(str: string) {
   try {

@@ -280,14 +280,14 @@ const Home = ({
                   <Greeting>hi!</Greeting>
                 </div>
                 <div>
-                  My name is Jelmar. I'm currently finishing up a MSc in
-                  Aerospace Engineering at TU Delft in the Netherlands. I'm
+                  My name is Jelmar. I&apos;m currently finishing up a MSc in
+                  Aerospace Engineering at TU Delft in the Netherlands. I&apos;m
                   passionate about science and software engineering. Have a look
                   at some of the{" "}
                   <UnderlinedLink href="/projects">projects</UnderlinedLink>{" "}
-                  I've done, or see my{" "}
-                  <UnderlinedLink href="/blog">blog</UnderlinedLink> if you're
-                  interested in my writings.
+                  I&apos;ve done, or see my{" "}
+                  <UnderlinedLink href="/blog">blog</UnderlinedLink> if
+                  you&apos;re interested in my writings.
                 </div>
               </Right>
             </TwoColumns>

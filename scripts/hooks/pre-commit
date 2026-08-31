@@ -1,0 +1,24 @@
+#!/bin/sh
+# Keep the committed pre-paint theme script in sync with its source.
+#
+# src/ts/script/script.js is a build artifact of src/ts/script/script.ts, which
+# imports the colour tokens from src/ts/theme.ts. Nothing in `next build` or `next
+# dev` regenerates it (that step was removed from `bun run build`), so a commit
+# that touches theme.ts or script.ts without rebuilding would ship a stale
+# no-flash script. This hook rebuilds it and stages it when it changed.
+#
+# Install (from the repo root):
+#   ln -sf ../../scripts/hooks/pre-commit .git/hooks/pre-commit
+set -e
+
+if ! command -v bun >/dev/null 2>&1; then
+  echo "pre-commit: bun not found; skipping script.js sync check" >&2
+  exit 0
+fi
+
+bun run build-script >/dev/null 2>&1
+
+if ! git diff --quiet -- src/ts/script/script.js; then
+  git add src/ts/script/script.js
+  echo "pre-commit: src/ts/script/script.js was out of date - rebuilt and staged it." >&2
+fi
