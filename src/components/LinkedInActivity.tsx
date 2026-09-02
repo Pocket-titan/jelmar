@@ -1,27 +1,21 @@
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   FaLinkedin as LinkedInLogo,
   FaThumbsUp as ThumbsUp,
+  FaRetweet as Retweet,
 } from "react-icons/fa";
-import {
-  List,
-  Title,
-  ListItem,
-  Avatar,
-  formatDateString,
-} from "@components/Activity";
+import { List, Title, ListItem, Avatar } from "@components/Activity";
+
+// LinkedIn post bodies longer than this many visible characters are truncated
+// with an ellipsis. The card still links out to the full post on LinkedIn.
+const MAX_BODY_LENGTH = 350;
 
 const LinkedInList = styled(List)`
   flex: 1.5;
 `;
 
-const LinkedInActivity = ({
-  posts,
-  bio,
-}: {
-  posts: LinkedInPost[];
-  bio: LinkedInBio;
-}) => {
+const LinkedInActivity = ({ posts }: { posts: LinkedInPost[] }) => {
   return (
     <LinkedInList>
       <Title type="small-title"> LinkedIn activity </Title>
@@ -29,7 +23,7 @@ const LinkedInActivity = ({
         posts
           // .slice(0, 5)
           .slice(0, 2)
-          .map((post) => <Post post={post} bio={bio} key={post.id} />)
+          .map((post) => <Post post={post} key={post.id} />)
       ) : (
         <em
           style={{
@@ -105,45 +99,127 @@ const Second = styled.span`
   margin-bottom: 0.75rem;
 `;
 
-const Post = ({ post, bio, ...props }: { post: LinkedInPost; bio: LinkedInBio }) => {
-  post.post_date_time;
-  post.images;
-  post.description;
-  post.likes_count;
-  post.comments_count;
+const RepostHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--color-gray-600);
+  transition: color 350ms ease 0s;
+`;
+
+// Void elements carry no closing tag.
+const VOID_TAGS = new Set(["br", "hr", "img", "wbr"]);
+
+// Truncate an HTML fragment to at most `maxChars` of visible text, appending an
+// ellipsis and closing any tags the cut left open. Entities (&nbsp; …) count as
+// one char. String-based so it behaves identically on the server and client.
+const truncateHtml = (html: string, maxChars: number): string => {
+  let out = "";
+  let count = 0;
+  const openTags: string[] = [];
+
+  for (let i = 0; i < html.length; ) {
+    if (html[i] === "<") {
+      const close = html.indexOf(">", i);
+      if (close === -1) {
+        out += html.slice(i);
+        break;
+      }
+      const tag = html.slice(i, close + 1);
+      out += tag;
+      const match = /^<\s*(\/?)([a-zA-Z][a-zA-Z0-9]*)/.exec(tag);
+      if (match && !tag.endsWith("/>")) {
+        const name = match[2].toLowerCase();
+        if (!VOID_TAGS.has(name)) {
+          if (match[1]) {
+            const at = openTags.lastIndexOf(name);
+            if (at !== -1) openTags.splice(at, 1);
+          } else {
+            openTags.push(name);
+          }
+        }
+      }
+      i = close + 1;
+      continue;
+    }
+
+    const nextTag = html.indexOf("<", i);
+    const end = nextTag === -1 ? html.length : nextTag;
+    const runStart = out.length;
+    let lastSpace = -1;
+    for (let j = i; j < end; j++) {
+      if (count >= maxChars) {
+        // Back up to the last word boundary in this text run, if there is one.
+        const cut = lastSpace >= runStart ? lastSpace : out.length;
+        out = out.slice(0, cut).replace(/\s+$/, "") + "…";
+        for (let k = openTags.length - 1; k >= 0; k--) {
+          out += `</${openTags[k]}>`;
+        }
+        return out;
+      }
+      if (html[j] === "&") {
+        const semi = html.indexOf(";", j);
+        if (semi !== -1 && semi - j <= 12) {
+          out += html.slice(j, semi + 1);
+          j = semi;
+          count += 1;
+          continue;
+        }
+      }
+      out += html[j];
+      count += 1;
+      if (/\s/.test(html[j])) {
+        lastSpace = out.length - 1;
+      }
+    }
+    i = end;
+  }
+
+  return out;
+};
+
+const Post = ({ post, ...props }: { post: LinkedInPost }) => {
   // const postUrl = `https://www.linkedin.com/feed/update/urn:li:activity:${post.id}`;
   const postUrl = post.link;
+  const { author, reposted_by } = post;
 
-  bio.username;
-  bio.full_name;
-  bio.profile_picture;
-  const profileUrl = `https://www.linkedin.com/in/${bio.username}`;
-
-  const description = post.description
-    .replaceAll("<!---->", "")
-    .replaceAll(/<a([^>]*)class="app-aware-link"([^>]*)>/g, "<span>")
-    .replaceAll(/<a([^>]*)>/g, "<span class='link'>")
-    .replaceAll(/<\/a>/g, "</span>");
+  const description = truncateHtml(
+    post.description
+      // Screen-reader-only spans (e.g. "hashtag" before "#tag") — drop them.
+      .replaceAll(/<span[^>]*\bvisually-hidden\b[^>]*>.*?<\/span>/gs, "")
+      .replaceAll("<!---->", "")
+      .replaceAll(/<a([^>]*)class="app-aware-link"([^>]*)>/g, "<span>")
+      .replaceAll(/<a([^>]*)>/g, "<span class='link'>")
+      .replaceAll(/<\/a>/g, "</span>"),
+    MAX_BODY_LENGTH
+  );
 
   return (
     <MyListItem href={postUrl} target="_blank" {...props}>
+      {reposted_by && (
+        <RepostHeader>
+          <Retweet />
+          <span>{reposted_by.name ?? "Jelmar Gerritsen"} reposted</span>
+        </RepostHeader>
+      )}
       <First>
         <Left>
           <Avatar
             height={40}
             width={40}
-            src={bio.profile_picture}
-            alt={bio.full_name}
+            src={author.avatar ?? undefined}
+            alt={author.name ?? ""}
           />
         </Left>
         <Middle>
           <Who>
-            <Name>{bio.full_name}</Name>
-            <Job>{bio.profile_description}</Job>
+            <Name>{author.name}</Name>
+            <Job>{author.headline}</Job>
           </Who>
           <When>
-            {/* {formatDateString(post.post_date_time) + " •"} */}
-            {post.time_ago}
+            <TimeAgo date={post.date} fallback={post.time_ago} />
             <LinkedInLogo
               style={{
                 marginLeft: "0.2rem",
@@ -156,11 +232,70 @@ const Post = ({ post, bio, ...props }: { post: LinkedInPost; bio: LinkedInBio })
         </Right>
       </First>
       <Second dangerouslySetInnerHTML={{ __html: description }} />
-      {/* <Images images={post.images_sk_img || []} /> */}
       <Images images={post.images || []} />
-      {post.opengraph && post.opengraph}
     </MyListItem>
   );
+};
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const WEEK = 7 * DAY;
+
+// Reproduces LinkedIn's compact relative timestamps: "now", "5m", "3h", "2d",
+// "1w", "10mo", "1yr". Computed from an absolute date so it never goes stale.
+const formatLinkedInTimeAgo = (iso: string, now: number = Date.now()): string => {
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) {
+    return "";
+  }
+
+  const diff = now - then;
+  if (diff < MINUTE) return "now";
+  if (diff < HOUR) return `${Math.floor(diff / MINUTE)}m`;
+  if (diff < DAY) return `${Math.floor(diff / HOUR)}h`;
+  if (diff < WEEK) return `${Math.floor(diff / DAY)}d`;
+
+  const from = new Date(then);
+  const to = new Date(now);
+  let months =
+    (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+  if (to.getDate() < from.getDate()) {
+    months -= 1;
+  }
+
+  if (months < 1) return `${Math.floor(diff / WEEK)}w`;
+  if (months < 12) return `${months}mo`;
+  return `${Math.floor(months / 12)}yr`;
+};
+
+// Renders the scraped `time_ago` string on the server / first paint (keeps
+// hydration stable), then swaps to a live value computed from `date` on the
+// client so a long gap between deploys can't leave it stale.
+const TimeAgo = ({
+  date,
+  fallback,
+}: {
+  date: string | null;
+  fallback: string | null;
+}) => {
+  const [label, setLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!date) {
+      return;
+    }
+    const update = () => setLabel(formatLinkedInTimeAgo(date));
+    update();
+    const timer = setInterval(update, MINUTE);
+    return () => clearInterval(timer);
+  }, [date]);
+
+  const shown = label ?? (fallback ?? "").replace(/\s*•\s*$/, "").trim();
+  if (!shown) {
+    return null;
+  }
+  return <>{shown} •</>;
 };
 
 const ImagesWrapper = styled.div<{ $nrows: number; $ncols: number }>`
@@ -256,46 +391,29 @@ const Likes = ({ likes }: { likes: string }) => {
   );
 };
 
+type LinkedInAuthor = {
+  name: string | null;
+  headline: string | null;
+  profile_url: string | null;
+  avatar: string | null;
+};
+
 type LinkedInPost = {
   id: string;
-  username: string;
-  date_time: string;
-  post_date_time: string;
-  post_date: string;
-  opengraph?: any;
+  link: string;
   description: string;
   images: string[];
-  images_sk_img: string[];
-  thumbnail: string;
-  thumbnail_url: string;
-  thumbnail_sk_img: string;
-  shared_post_owner_picture_sk_img: string;
-  video_url: string;
   likes_count: string;
-  comments_count: string;
-  embed_source: string;
-  shared_post_owner_picture: string;
-  shared_post_owner_name: string;
-  shared_post_owner_link: string;
-  shared_post_description: string;
-  shared_post_date: string;
-  shared_post_owner_description: string;
-  reposted: string;
-  order: string;
-
-  link: string;
-  time_ago: string;
+  // ISO date derived from the post id; drives the rendered "time ago".
+  date: string | null;
+  // Scraped relative string ("10mo"), kept as a server/no-JS fallback.
+  time_ago: string | null;
+  // Post author — for a repost, the *original* poster.
+  author: LinkedInAuthor;
+  // Set when this is a repost; `null` for the site owner's own posts.
+  reposted_by: { name: string | null; profile_url: string | null } | null;
 };
 
-type LinkedInBio = {
-  profile_description: string;
-  profile_picture: string;
-  embed_id: string;
-  username: string;
-  full_name: string;
-  followers_count: string;
-};
-
-export type { LinkedInPost, LinkedInBio };
+export type { LinkedInPost, LinkedInAuthor };
 
 export default LinkedInActivity;

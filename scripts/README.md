@@ -66,14 +66,20 @@ What it does:
 
 ## `extract_linkedin_posts.ts` — LinkedIn feed snapshot
 
-Produces `linkedin/linkedin_posts.json` (`{ bio, posts }`), which the landing page
-reads at build time (`pages/index.tsx` → `fetchLinkedIn`). LinkedIn has no usable
-public API here, so the input is a **manually saved HTML page**:
+Produces `linkedin/linkedin_posts.json` (`{ posts }`), which the landing page
+reads at build time (`pages/index.tsx` → `fetchLinkedIn`). Each post carries its
+own `author` (`{ name, headline, profile_url, avatar }`) and, when it's a repost,
+`reposted_by` (`{ name, profile_url }`) — otherwise `reposted_by` is `null`.
+LinkedIn has no usable public API here, so the input is a **manually saved HTML
+page**:
 
 1. Log in to LinkedIn, open your own **activity / recent-posts** page.
 2. Scroll down until it has loaded as many posts as you want captured.
 3. Save it as `linkedin/linkedin.html` ("Save Page As" → *Web Page, Complete*).
-   The file is large (~30 MB) and committed as-is.
+   The file is large (~30 MB) and committed as-is. **Re-save it fresh every time**
+   you re-run this — the `media.licdn.com` image URLs it contains are signed and
+   expire after a few weeks (`?e=<unix ts>`), so a stale `linkedin.html` yields
+   `403`s in step 4.
 4. Install the browser once, then run the script:
 
    ```sh
@@ -81,11 +87,30 @@ public API here, so the input is a **manually saved HTML page**:
    bun run extract-linkedin-posts
    ```
 
-The script opens the saved file in headless Chromium and scrapes
-`.feed-shared-update-v2` nodes (text, timestamp, like count, images, author bio).
+The script opens the saved file in headless Chromium and scrapes each top-level
+`.feed-shared-update-v2` node — post text, like count, images, the actor block
+(author name / headline / profile / avatar) and, if present, the
+`.update-components-header` ("… reposted this"). It then:
+
+- **Downloads every post image and every avatar** into
+  `public/images/linkedin/` — post images under `<post-id>/`, avatars under
+  `avatars/<hash>.<ext>` (deduped by URL, so the owner's photo is fetched once).
+  The JSON is rewritten to those local `/images/linkedin/...` paths so the site
+  never hot-links LinkedIn's expiring CDN. The whole directory is wiped and
+  rebuilt on each run. For each `<img>` it tries `data-sf-original-src` (the real
+  signed URL) first, then a `data:` image the page-saver may have inlined,
+  skipping placeholder SVGs. A failed image is dropped with a warning.
+- **Derives `date`** (ISO) for each post from the high 41 bits of the numeric
+  activity id (`BigInt(id) >> 22n` = ms since epoch). A plain repost keeps the
+  *original* post's id, so this is the date LinkedIn shows.
+  `LinkedInActivity.tsx` renders "time ago" from `date` on the client so it never
+  drifts; the scraped `time_ago` token ("6mo") is kept only as a server / no-JS
+  fallback.
+
 The selectors are LinkedIn's private class names and **will break when LinkedIn
 changes its markup** — fixing them means updating the `querySelector` calls in
-`extract_linkedin_posts.ts`.
+`extract_linkedin_posts.ts` (last needed when the actor markup dropped its
+`span[aria-hidden]` wrappers).
 
 ---
 

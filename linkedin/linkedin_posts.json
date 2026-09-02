@@ -1,94 +1,208 @@
 {
-  "bio": {
-    "full_name": "Jelmar Gerritsen",
-    "profile_description": "MSc Aerospace Engineering",
-    "profile_picture": "https://media.licdn.com/dms/image/v2/C4D03AQGxYhF32hpvhA/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1647903330640?e=1773273600&v=beta&t=OXQO1cnvWOrul3UV6I6Pt7q7m8nv7kJDrKz97TV4oK8",
-    "profile_link": "https://www.linkedin.com/in/jelmargerritsen?miniProfileUrn=urn%3Ali%3Afsd_profile%3AACoAABYmB20BZgS5oTPae3J6Q0tKxB5Ic9bWPTU"
-  },
   "posts": [
     {
-      "id": "7427092600106528768",
-      "text": "Very happy to announce that I have graduated from TU Delft | Aerospace Engineering! I successfully defended my MSc thesis titled \"Generalized multi-band methane enhancement retrievals using PACE-OCI\", in which I developed a new retrieval algorithm for multispectral methane enhancement retrievals and applied it to OCI, the main instrument aboard the PACE satellite.I'm hugely thankful to the people at SRON Space Research Organisation Netherlands who helped me get here - in particular my supervisors Tobias Arie de Jong and J.D. (Bram) Maasakkers.Now on to the next challenge 🚀",
-      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">Very happy to announce that I have graduated from<span class=\"white-space-pre\"> </span><a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/tu-delft-aerospace-engineering/\" data-test-app-aware-link=\"\"><span><span>TU Delft | Aerospace Engineering</span></span></a>! I successfully defended my MSc thesis titled \"Generalized multi-band methane enhancement retrievals using PACE-OCI\", in which I developed a new retrieval algorithm for multispectral methane enhancement retrievals and applied it to OCI, the main instrument aboard the PACE satellite.<span><br></span><span><br></span>I'm hugely thankful to the people at<span class=\"white-space-pre\"> </span><a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/sron/\" data-test-app-aware-link=\"\"><span><span>SRON Space Research Organisation Netherlands</span></span></a><span class=\"white-space-pre\"> </span>who helped me get here - in particular my supervisors<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/tobias-a-de-jong/\" id=\"ember106\" class=\"ember-view\">Tobias Arie de Jong</a></span><span class=\"white-space-pre\"> </span>and<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/jdmaasakkers/\" id=\"ember107\" class=\"ember-view\">J.D. (Bram) Maasakkers</a></span>.<span><br></span><span><br></span>Now on to the next challenge 🚀</span>\n </span>\n ",
-      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7427092600106528768",
-      "time_ago": "1w •",
-      "likes_count": "68",
+      "id": "7483598694357860352",
+      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7483598694357860352",
+      "date": "2026-07-16T19:09:27.275Z",
+      "time_ago": "1mo",
+      "text": "🎉 Excited to share our new paper and the open-source Python package, HyperGas! HyperGas provides a consistent and transparent system for quantifying facility-level greenhouse gas emissions using hyperspectral observations.🌈 Key features:1️⃣ Read Level-1 radiance data from hyperspectral satellite imagers, including EnMAP, EMIT, and PRISMA, and other three-dimensional hyperspectral datasets.2️⃣ Retrieve, denoise, and automatically mask trace gas enhancements such as methane and carbon dioxide.3️⃣ Process data in batch mode or explore plumes interactively through a graphical user interface.4️⃣ Estimate plume emission rates using multiple methods (including IME and CSF), which have been validated against controlled releases.🌍 We hope HyperGas will be useful for the atmospheric remote sensing community. Contributions, feedback, and feature requests are always welcome!Many thanks to all my collaborators for making this work possible!J.D. (Bram) Maasakkers, Tobias Arie de Jong, Paul Tol, Frances Reuland, Adam Brandt, Eric A. Kort, Taylor Adams, Ilse Aben📄 Paper: https://lnkd.in/e_nGziaW📚 Documentation: https://lnkd.in/enXqbd66🗞️ News: https://lnkd.in/e3tKY_CVhashtag#SRON hashtag#GMH hashtag#Hyperspectral hashtag#Satellite hashtag#RemoteSensing hashtag#GreenhouseGas hashtag#Methane hashtag#CarbonDioxide hashtag#EMIT hashtag#EnMAP hashtag#PRISMA hashtag#Python hashtag#OpenSource",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">🎉 Excited to share our new paper and the open-source Python package, HyperGas! HyperGas provides a consistent and transparent system for quantifying facility-level greenhouse gas emissions using hyperspectral observations.<span><br></span><span><br></span>🌈 Key features:<span><br></span><span><br></span>1️⃣ Read Level-1 radiance data from hyperspectral satellite imagers, including EnMAP, EMIT, and PRISMA, and other three-dimensional hyperspectral datasets.<span><br></span>2️⃣ Retrieve, denoise, and automatically mask trace gas enhancements such as&nbsp;methane and carbon dioxide.<span><br></span>3️⃣ Process data in batch mode or explore plumes interactively through a graphical user interface.<span><br></span>4️⃣ Estimate plume emission rates using multiple methods (including IME and CSF), which have been validated against controlled releases.<span><br></span><span><br></span>🌍 We hope HyperGas will be useful for the atmospheric remote sensing community. Contributions, feedback, and feature requests are always welcome!<span><br></span><span><br></span>Many thanks to all my collaborators for making this work possible!<span><br></span><span><br></span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/jdmaasakkers/\" id=\"ember111\" class=\"ember-view\">J.D. (Bram) Maasakkers</a></span>,<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/tobias-a-de-jong/\" id=\"ember112\" class=\"ember-view\">Tobias Arie de Jong</a></span>, Paul Tol,<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/frances-reuland/\" id=\"ember113\" class=\"ember-view\">Frances Reuland</a></span>,<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/adamrbrandt/\" id=\"ember114\" class=\"ember-view\">Adam Brandt</a></span>, Eric A. Kort,<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/taylor-adams-85438790/\" id=\"ember115\" class=\"ember-view\">Taylor Adams</a></span>,<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/ilse-aben-95a099223/\" id=\"ember116\" class=\"ember-view\">Ilse Aben</a></span><span><br></span><span><br></span>📄 Paper:<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/e_nGziaW\" data-test-app-aware-link=\"\">https://lnkd.in/e_nGziaW</a><span><br></span>📚&nbsp;Documentation:<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/enXqbd66\" data-test-app-aware-link=\"\">https://lnkd.in/enXqbd66</a><span><br></span>🗞️ News:<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/e3tKY_CV\" data-test-app-aware-link=\"\">https://lnkd.in/e3tKY_CV</a><span><br></span><span><br></span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23sron&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>SRON</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23gmh&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>GMH</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23hyperspectral&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>Hyperspectral</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23satellite&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>Satellite</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23remotesensing&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>RemoteSensing</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23greenhousegas&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>GreenhouseGas</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23methane&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>Methane</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23carbondioxide&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>CarbonDioxide</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23emit&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>EMIT</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23enmap&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>EnMAP</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23prisma&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>PRISMA</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23python&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>Python</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23opensource&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>OpenSource</span></a></span>\n </span>\n ",
+      "likes_count": "125",
+      "images": [],
+      "author": {
+        "name": "Xin Zhang",
+        "headline": "Postdoc at SRON, working on methane emissions using hyperspectral satellites.",
+        "profile_url": "https://www.linkedin.com/in/zxdawn",
+        "avatar": "/images/linkedin/avatars/21937273674acfc9.jpg"
+      },
+      "reposted_by": {
+        "name": "Jelmar Gerritsen",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen/"
+      }
+    },
+    {
+      "id": "7467107496692858880",
+      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7467107496692858880",
+      "date": "2026-06-01T06:59:19.360Z",
+      "time_ago": "3mo",
+      "text": "Sign the petition to keep TROPOMI Sentinel-5 Precursor going ! https://lnkd.in/dCqTga5UAnd share in your network",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">Sign the petition to keep TROPOMI Sentinel-5 Precursor going !<span class=\"white-space-pre\"> </span><span><br></span><span><br></span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/dCqTga5U\" data-test-app-aware-link=\"\">https://lnkd.in/dCqTga5U</a><span><br></span><span><br></span>And share in your network</span>\n </span>\n ",
+      "likes_count": "60",
       "images": [
-        "https://media.licdn.com/dms/image/v2/D4E22AQHVlkYzouAqdQ/feedshare-shrink_800/B4EZxJVW4vLAAg-/0/1770756861793?e=1773273600&v=beta&t=QqD_JP7lPLHBr74FQB99268GUhtqqxiWKQq_2-9NOsY",
-        "https://media.licdn.com/dms/image/v2/D4E22AQEfqUZaPXoUzQ/feedshare-shrink_800/B4EZxJVW54HgAg-/0/1770756861931?e=1773273600&v=beta&t=jBQ8d-0TqzFeFtjxT1f8khHyVo1Inh7vXK9kzavjL2U"
-      ]
+        "/images/linkedin/7467107496692858880/0.jpg"
+      ],
+      "author": {
+        "name": "Ilse Aben",
+        "headline": "Senior Scientist at SRON Space Research Organisation Netherlands",
+        "profile_url": "https://www.linkedin.com/in/ilse-aben-95a099223",
+        "avatar": "/images/linkedin/avatars/095c1372d5d0bba8.jpg"
+      },
+      "reposted_by": {
+        "name": "Jelmar Gerritsen",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen/"
+      }
+    },
+    {
+      "id": "7443940714658316288",
+      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7443940714658316288",
+      "date": "2026-03-29T08:42:48.105Z",
+      "time_ago": "5mo",
+      "text": "At Waving we continue to rapidly grow our great tech team, with Jelmar Gerritsen joining us and already making a difference. Jelmar is a MSc graduate from TU Delft | Aerospace Engineering and has an already impressive CV with a for Waving perfect combination of hashtag#AI / hashtag#MachineLearning and hashtag#RemoteSensing expertise, and having contributed to SRON Space Research Organisation Netherlands and hashtag#IAC2024. Welcome aboard Jelmar Gerritsen!If you are interested in Waving or joining, do reach out to any of our team and we’ll be happy to tell you more.hashtag#Security hashtag#CriticalInfrastructure hashtag#RemoteSensing hashtag#MachineLearning",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">At<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/waving-ai/\" data-test-app-aware-link=\"\"><span><span>Waving</span></span></a><span class=\"white-space-pre\"> </span>we continue to rapidly grow our great tech team, with<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/jelmargerritsen/\" id=\"ember183\" class=\"ember-view\">Jelmar Gerritsen</a></span><span class=\"white-space-pre\"> </span>joining us and already making a difference.<span class=\"white-space-pre\"> </span><span><br></span><span><br></span>Jelmar is a MSc graduate from<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/tu-delft-aerospace-engineering/\" data-test-app-aware-link=\"\"><span><span>TU Delft | Aerospace Engineering</span></span></a><span class=\"white-space-pre\"> </span>and has an already impressive CV with a for<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/waving-ai/\" data-test-app-aware-link=\"\"><span><span>Waving</span></span></a><span class=\"white-space-pre\"> </span>perfect combination of<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23ai&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>AI</span></a><span class=\"white-space-pre\"> </span>/<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23machinelearning&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>MachineLearning</span></a><span class=\"white-space-pre\"> </span>and<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23remotesensing&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>RemoteSensing</span></a><span class=\"white-space-pre\"> </span>expertise, and having contributed to<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/sron/\" data-test-app-aware-link=\"\"><span><span>SRON Space Research Organisation Netherlands</span></span></a><span class=\"white-space-pre\"> </span>and<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23iac2024&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>IAC2024</span></a>.<span class=\"white-space-pre\"> </span><span><br></span><span><br></span>Welcome aboard<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/jelmargerritsen/\" id=\"ember184\" class=\"ember-view\">Jelmar Gerritsen</a></span>!<span><br></span><span><br></span>If you are interested in Waving or joining, do reach out to any of our team and we’ll be happy to tell you more.<span><br></span><span><br></span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23security&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>Security</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23criticalinfrastructure&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>CriticalInfrastructure</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23remotesensing&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>RemoteSensing</span></a><span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23machinelearning&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>MachineLearning</span></a></span>\n </span>\n ",
+      "likes_count": "37",
+      "images": [
+        "/images/linkedin/7443940714658316288/0.jpg"
+      ],
+      "author": {
+        "name": "Waving",
+        "headline": "2,068 followers",
+        "profile_url": "https://www.linkedin.com/company/waving-ai/posts",
+        "avatar": "/images/linkedin/avatars/d0e047c02d8131c1.jpg"
+      },
+      "reposted_by": {
+        "name": "Jelmar Gerritsen",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen/"
+      }
+    },
+    {
+      "id": "7427092600106528768",
+      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7427092600106528768",
+      "date": "2026-02-10T20:54:24.573Z",
+      "time_ago": "6mo",
+      "text": "Very happy to announce that I have graduated from TU Delft | Aerospace Engineering! I successfully defended my MSc thesis titled \"Generalized multi-band methane enhancement retrievals using PACE-OCI\", in which I developed a new retrieval algorithm for multispectral methane enhancement retrievals and applied it to OCI, the main instrument aboard the PACE satellite.I'm hugely thankful to the people at SRON Space Research Organisation Netherlands who helped me get here - in particular my supervisors Tobias Arie de Jong and J.D. (Bram) Maasakkers.Now on to the next challenge 🚀",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">Very happy to announce that I have graduated from<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/tu-delft-aerospace-engineering/\" data-test-app-aware-link=\"\"><span><span>TU Delft | Aerospace Engineering</span></span></a>! I successfully defended my MSc thesis titled \"Generalized multi-band methane enhancement retrievals using PACE-OCI\", in which I developed a new retrieval algorithm for multispectral methane enhancement retrievals and applied it to OCI, the main instrument aboard the PACE satellite.<span><br></span><span><br></span>I'm hugely thankful to the people at<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/sron/\" data-test-app-aware-link=\"\"><span><span>SRON Space Research Organisation Netherlands</span></span></a><span class=\"white-space-pre\"> </span>who helped me get here - in particular my supervisors<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/tobias-a-de-jong/\" id=\"ember216\" class=\"ember-view\">Tobias Arie de Jong</a></span><span class=\"white-space-pre\"> </span>and<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/jdmaasakkers/\" id=\"ember217\" class=\"ember-view\">J.D. (Bram) Maasakkers</a></span>.<span><br></span><span><br></span>Now on to the next challenge 🚀</span>\n </span>\n ",
+      "likes_count": "83",
+      "images": [
+        "/images/linkedin/7427092600106528768/0.jpg",
+        "/images/linkedin/7427092600106528768/1.jpg"
+      ],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     },
     {
       "id": "7315487614508101632",
-      "text": "A little (late) update: back in January, I wrapped up my internship at SRON Space Research Organisation Netherlands. I had a great time and learned a lot about Earth observation and atmospheric modeling. My work focused on comparing fire emissions datasets by using them as priors in the TM5 chemical transport model, and evaluating the results against TROPOMI CO satellite observations.To visualize the large number of generated plots (~5000), I wrote a simple interactive tool. Being able to quickly jump between and cross-compare results is in my opinion a big benefit and makes it way easier to find interesting patterns and formulate hypotheses.Some of my findings:-🔥 Extreme fires like the 2020 California and 2019–2020 Australia wildfires were underestimated across all inventories- ⌚ Australia, Europe, and Boreal Asia showed two fire seasons (a smaller one in spring and a main one in summer); while South America and South Africa experienced extended fire seasons- 📊 The bottom-up GFED5 inventory performed best overall, while the top-down FINN2.5 often overestimated emissions—likely affected by how both handle small firesFor my full results, you can read my report on my page or just shoot me a message 📩I'm also happy to say I'm staying on as a thesis student at SRON! I'll be focusing on methane plume observations from space 🛰️",
-      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">A little (late) update: back in January, I wrapped up my internship at<span class=\"white-space-pre\"> </span><a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/sron/\" data-test-app-aware-link=\"\"><span><span>SRON Space Research Organisation Netherlands</span></span></a>. I had a great time and learned a lot about Earth observation and atmospheric modeling. My work focused on comparing fire emissions datasets by using them as priors in the TM5 chemical transport model, and evaluating the results against TROPOMI CO satellite observations.<span><br></span><span><br></span>To visualize the large number of generated plots (~5000), I wrote a simple interactive tool. Being able to quickly jump between and cross-compare results is in my opinion a big benefit and makes it way easier to find interesting patterns and formulate hypotheses.<span><br></span><span><br></span>Some of my findings:<span><br></span>-🔥 Extreme fires like the 2020 California and 2019–2020 Australia wildfires were underestimated across all inventories<span><br></span><span><br></span>- ⌚ Australia, Europe, and Boreal Asia showed two fire seasons (a smaller one in spring and a main one in summer); while South America and South Africa experienced extended fire seasons<span><br></span><span><br></span>- 📊 The bottom-up GFED5 inventory performed best overall, while the top-down FINN2.5 often overestimated emissions—likely affected by how both handle small fires<span><br></span><span><br></span>For my full results, you can read my report on my page or just shoot me a message 📩<span><br></span><span><br></span>I'm also happy to say I'm staying on as a thesis student at SRON! I'll be focusing on methane plume observations from space 🛰️</span>\n </span>\n ",
       "link": "https://www.linkedin.com/feed/update/urn:li:activity:7315487614508101632",
-      "time_ago": "10mo •",
+      "date": "2025-04-08T21:36:02.486Z",
+      "time_ago": "1yr",
+      "text": "A little (late) update: back in January, I wrapped up my internship at SRON Space Research Organisation Netherlands. I had a great time and learned a lot about Earth observation and atmospheric modeling. My work focused on comparing fire emissions datasets by using them as priors in the TM5 chemical transport model, and evaluating the results against TROPOMI CO satellite observations.To visualize the large number of generated plots (~5000), I wrote a simple interactive tool. Being able to quickly jump between and cross-compare results is in my opinion a big benefit and makes it way easier to find interesting patterns and formulate hypotheses.Some of my findings:-🔥 Extreme fires like the 2020 California and 2019–2020 Australia wildfires were underestimated across all inventories- ⌚ Australia, Europe, and Boreal Asia showed two fire seasons (a smaller one in spring and a main one in summer); while South America and South Africa experienced extended fire seasons- 📊 The bottom-up GFED5 inventory performed best overall, while the top-down FINN2.5 often overestimated emissions—likely affected by how both handle small firesFor my full results, you can read my report on my page or just shoot me a message 📩I'm also happy to say I'm staying on as a thesis student at SRON! I'll be focusing on methane plume observations from space 🛰️",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">A little (late) update: back in January, I wrapped up my internship at<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://www.linkedin.com/company/sron/\" data-test-app-aware-link=\"\"><span><span>SRON Space Research Organisation Netherlands</span></span></a>. I had a great time and learned a lot about Earth observation and atmospheric modeling. My work focused on comparing fire emissions datasets by using them as priors in the TM5 chemical transport model, and evaluating the results against TROPOMI CO satellite observations.<span><br></span><span><br></span>To visualize the large number of generated plots (~5000), I wrote a simple interactive tool. Being able to quickly jump between and cross-compare results is in my opinion a big benefit and makes it way easier to find interesting patterns and formulate hypotheses.<span><br></span><span><br></span>Some of my findings:<span><br></span>-🔥 Extreme fires like the 2020 California and 2019–2020 Australia wildfires were underestimated across all inventories<span><br></span><span><br></span>- ⌚ Australia, Europe, and Boreal Asia showed two fire seasons (a smaller one in spring and a main one in summer); while South America and South Africa experienced extended fire seasons<span><br></span><span><br></span>- 📊 The bottom-up GFED5 inventory performed best overall, while the top-down FINN2.5 often overestimated emissions—likely affected by how both handle small fires<span><br></span><span><br></span>For my full results, you can read my report on my page or just shoot me a message 📩<span><br></span><span><br></span>I'm also happy to say I'm staying on as a thesis student at SRON! I'll be focusing on methane plume observations from space 🛰️</span>\n </span>\n ",
       "likes_count": "33",
       "images": [
-        "https://media.licdn.com/dms/image/v2/D5622AQGYOuSJ2y1-sg/feedshare-shrink_1280/B56ZYXVMYWGsAo-/0/1744148157632?e=1773273600&v=beta&t=9kUgzYYtIe0Qq6ao8Jev9ifuqa_QCHGaHTKFZNWeCts",
-        "https://media.licdn.com/dms/image/v2/D5622AQFGTPQbbUctmQ/feedshare-shrink_800/B56ZYXVMWfHoAk-/0/1744148154565?e=1773273600&v=beta&t=CPnemez3Z6JtDI9rnwaoXQtydLpdtvKpJGmY6vBdc_w"
-      ]
+        "/images/linkedin/7315487614508101632/0.gif",
+        "/images/linkedin/7315487614508101632/1.jpg"
+      ],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     },
     {
       "id": "7254581917734297600",
-      "text": "It was a busy week at the hashtag#IAC2024 in Milan! I'm very grateful for getting the chance to present my work, and for the new friends and connections I made. Hope to see you all at the next one, and here's to the future 🚀",
-      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">It was a busy week at the<span class=\"white-space-pre\"> </span><a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23iac2024&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>IAC2024</span></a><span class=\"white-space-pre\"> </span>in Milan! I'm very grateful for getting the chance to present my work, and for the new friends and connections I made. Hope to see you all at the next one, and here's to the future 🚀</span>\n </span>\n ",
       "link": "https://www.linkedin.com/feed/update/urn:li:activity:7254581917734297600",
-      "time_ago": "1yr •",
+      "date": "2024-10-22T19:58:32.802Z",
+      "time_ago": "1yr",
+      "text": "It was a busy week at the hashtag#IAC2024 in Milan! I'm very grateful for getting the chance to present my work, and for the new friends and connections I made. Hope to see you all at the next one, and here's to the future 🚀",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">It was a busy week at the<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" tabindex=\"0\" href=\"https://www.linkedin.com/search/results/all/?keywords=%23iac2024&amp;origin=HASH_TAG_FROM_FEED\" data-test-app-aware-link=\"\"><span class=\"visually-hidden\">hashtag</span><span><span aria-hidden=\"true\">#</span>IAC2024</span></a><span class=\"white-space-pre\"> </span>in Milan! I'm very grateful for getting the chance to present my work, and for the new friends and connections I made. Hope to see you all at the next one, and here's to the future 🚀</span>\n </span>\n ",
       "likes_count": "27",
       "images": [
-        "https://media.licdn.com/dms/image/v2/D5622AQGwP2xP1ECR1g/feedshare-shrink_800/feedshare-shrink_800/0/1729627108997?e=1773273600&v=beta&t=7wZLhOU8RT40-WZmbLDL1KlZ6nh9JYRfMhl7iTbPF1c",
-        "https://media.licdn.com/dms/image/v2/D5622AQHByxfrHVumug/feedshare-shrink_800/feedshare-shrink_800/0/1729627110961?e=1773273600&v=beta&t=IDHr42UxnoJD7pYu699jKlAgeIxDjcKlcr75IeXPZSM",
-        "https://media.licdn.com/dms/image/v2/D5622AQGRvz8CXlRYkA/feedshare-shrink_800/feedshare-shrink_800/0/1729627109254?e=1773273600&v=beta&t=ETkdEFJaDNktVCGvsiFesuuFERBQBQmSX1rlk5WFbSk",
-        "https://media.licdn.com/dms/image/v2/D5622AQFV6APbb-G0Mg/feedshare-shrink_800/feedshare-shrink_800/0/1729627108370?e=1773273600&v=beta&t=mmmO1c90etiDe84ZhDprV80XGqwUfLM5p_LQQyfvgVw"
-      ]
+        "/images/linkedin/7254581917734297600/0.jpg",
+        "/images/linkedin/7254581917734297600/1.jpg",
+        "/images/linkedin/7254581917734297600/2.jpg",
+        "/images/linkedin/7254581917734297600/3.jpg"
+      ],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     },
     {
       "id": "7243312350685011968",
+      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7243312350685011968",
+      "date": "2024-09-21T17:37:18.639Z",
+      "time_ago": "1yr",
       "text": "3 weeks ago I started my new position at SRON as an earth science intern working on fire emissions 🎉. To get a grasp of the datasets I'm using, I like to visualise things - these are global CO fire emissions during the year 2018. It's truly mind-boggling to see the amount of fires in both Southern Africa and South America. While many of these fires are lit by humans for land management purposes, climate change is contributing to drier environments where fires can both occur and spread more easily.",
       "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">3 weeks ago I started my new position at SRON as an earth science intern working on fire emissions 🎉. To get a grasp of the datasets I'm using, I like to visualise things - these are global CO fire emissions during the year 2018. It's truly mind-boggling to see the amount of fires in both Southern Africa and South America. While many of these fires are lit by humans for land management purposes, climate change is contributing to drier environments where fires can both occur and spread more easily.</span>\n </span>\n ",
-      "link": "https://www.linkedin.com/feed/update/urn:li:activity:7243312350685011968",
-      "time_ago": "1yr •",
       "likes_count": "43",
       "images": [
-        "https://media.licdn.com/dms/image/v2/D4E22AQFXV9dukrTtqA/feedshare-shrink_800/feedshare-shrink_800/0/1726940220803?e=1773273600&v=beta&t=OIoJ6bSo79doKeuUqhAJmPG87EZd2v3Qjg4CdVWJutM"
-      ]
+        "/images/linkedin/7243312350685011968/0.gif"
+      ],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     },
     {
       "id": "7219074694535151617",
-      "text": "🎉 After months of hard work, my new personal website over at https://jelmar.eu is finally live! To celebrate, I've written a small blog post on ice sheets and how we use computers to model them. You can read it here: https://lnkd.in/e_xSnSb9.",
-      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">🎉 After months of hard work, my new personal website over at<span class=\"white-space-pre\"> </span><a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://jelmar.eu/\" data-test-app-aware-link=\"\">https://jelmar.eu</a><span class=\"white-space-pre\"> </span>is finally live! To celebrate, I've written a small blog post on ice sheets and how we use computers to model them. You can read it here:<span class=\"white-space-pre\"> </span><a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/e_xSnSb9\" data-test-app-aware-link=\"\">https://lnkd.in/e_xSnSb9</a>.</span>\n </span>\n ",
       "link": "https://www.linkedin.com/feed/update/urn:li:activity:7219074694535151617",
-      "time_ago": "1yr •",
+      "date": "2024-07-16T20:25:31.099Z",
+      "time_ago": "2yr",
+      "text": "🎉 After months of hard work, my new personal website over at https://jelmar.eu is finally live! To celebrate, I've written a small blog post on ice sheets and how we use computers to model them. You can read it here: https://lnkd.in/e_xSnSb9.",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">🎉 After months of hard work, my new personal website over at<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://jelmar.eu/\" data-test-app-aware-link=\"\">https://jelmar.eu</a><span class=\"white-space-pre\"> </span>is finally live! To celebrate, I've written a small blog post on ice sheets and how we use computers to model them. You can read it here:<span class=\"white-space-pre\"> </span><a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/e_xSnSb9\" data-test-app-aware-link=\"\">https://lnkd.in/e_xSnSb9</a>.</span>\n </span>\n ",
       "likes_count": "21",
-      "images": []
+      "images": [],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     },
     {
       "id": "7197627068400943104",
-      "text": "I just published Apygee, a small Python package for working with and making sense of Kepler orbits. Check it out on GitHub (https://lnkd.in/eZfQSswy) or PyPi (https://lnkd.in/en79NBeP)!",
-      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">I just published Apygee, a small Python package for working with and making sense of Kepler orbits. Check it out on GitHub (<a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/eZfQSswy\" data-test-app-aware-link=\"\">https://lnkd.in/eZfQSswy</a>) or PyPi (<a class=\"WaaSksAwsJZZVZlCYNLQZoqqnBApTMDUGAATL\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/en79NBeP\" data-test-app-aware-link=\"\">https://lnkd.in/en79NBeP</a>)!</span>\n </span>\n ",
       "link": "https://www.linkedin.com/feed/update/urn:li:activity:7197627068400943104",
-      "time_ago": "1yr •",
+      "date": "2024-05-18T16:00:18.551Z",
+      "time_ago": "2yr",
+      "text": "I just published Apygee, a small Python package for working with and making sense of Kepler orbits. Check it out on GitHub (https://lnkd.in/eZfQSswy) or PyPi (https://lnkd.in/en79NBeP)!",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">I just published Apygee, a small Python package for working with and making sense of Kepler orbits. Check it out on GitHub (<a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/eZfQSswy\" data-test-app-aware-link=\"\">https://lnkd.in/eZfQSswy</a>) or PyPi (<a class=\"BJEbSaIJBPeWfhLqLplZbvbHLceVASpzKHENE\" target=\"_self\" tabindex=\"0\" href=\"https://lnkd.in/en79NBeP\" data-test-app-aware-link=\"\">https://lnkd.in/en79NBeP</a>)!</span>\n </span>\n ",
       "likes_count": "9",
       "images": [
-        "https://media.licdn.com/dms/image/v2/D4E22AQHqcVm5Ey6BBA/feedshare-shrink_800/feedshare-shrink_800/0/1716048008766?e=1773273600&v=beta&t=vAK2MTIhtRC2RzVAEXzAytgd__pethd0ntyryM6VKbY",
-        "https://media.licdn.com/dms/image/v2/D4E22AQEUI_CTfS6QWQ/feedshare-shrink_2048_1536/feedshare-shrink_2048_1536/0/1716048010130?e=1773273600&v=beta&t=8O4JpAFj-WUCYwxcp-6_Xbbewg-vLCdRkK1DSamHtvs",
-        "https://media.licdn.com/dms/image/v2/D4E22AQH5RCGMvJQ9mw/feedshare-shrink_800/feedshare-shrink_800/0/1716048008079?e=1773273600&v=beta&t=N3_2KiHL5TkU6GRmNYel4aj04zoxz9jd24WmNp0KTkQ",
-        "https://media.licdn.com/dms/image/v2/D4E22AQFgJR7rPvLzbg/feedshare-shrink_800/feedshare-shrink_800/0/1716048007852?e=1773273600&v=beta&t=xfc-8z_VJxa_VNxLUGzrBSMe2isPzSR7U1aPcQMeoE0"
-      ]
+        "/images/linkedin/7197627068400943104/0.jpg",
+        "/images/linkedin/7197627068400943104/1.gif",
+        "/images/linkedin/7197627068400943104/2.jpg",
+        "/images/linkedin/7197627068400943104/3.jpg"
+      ],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     },
     {
       "id": "7191415282962214912",
-      "text": "🥳It's official! Very happy to announce that our paper \"𝘕𝘖𝘔𝘈𝘋: 𝘕𝘦𝘱𝘵𝘶𝘯𝘦 𝘖𝘳𝘣𝘪𝘵𝘦𝘳 𝘔𝘪𝘴𝘴𝘪𝘰𝘯 𝘧𝘰𝘳 𝘈𝘶𝘳𝘰𝘳𝘢𝘭 𝘋𝘦𝘵𝘦𝘤𝘵𝘪𝘰𝘯\" got accepted for presentation at the IAC 2024 in Milan. We'll be speaking on the 17th of October in the 15:00 session on solar system exploration including ocean worlds. If you're there, come say hi to Danny Tjokrosetio and me!",
-      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">🥳It's official! Very happy to announce that our paper \"𝘕𝘖𝘔𝘈𝘋: 𝘕𝘦𝘱𝘵𝘶𝘯𝘦 𝘖𝘳𝘣𝘪𝘵𝘦𝘳 𝘔𝘪𝘴𝘴𝘪𝘰𝘯 𝘧𝘰𝘳 𝘈𝘶𝘳𝘰𝘳𝘢𝘭 𝘋𝘦𝘵𝘦𝘤𝘵𝘪𝘰𝘯\" got accepted for presentation at the IAC 2024 in Milan. We'll be speaking on the 17th of October in the 15:00 session on solar system exploration including ocean worlds. If you're there, come say hi to<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/danny-tio/\" id=\"ember310\" class=\"ember-view\">Danny Tjokrosetio</a></span><span class=\"white-space-pre\"> </span>and me!</span>\n </span>\n ",
       "link": "https://www.linkedin.com/feed/update/urn:li:activity:7191415282962214912",
-      "time_ago": "1yr •",
+      "date": "2024-05-01T12:36:53.493Z",
+      "time_ago": "2yr",
+      "text": "🥳It's official! Very happy to announce that our paper \"𝘕𝘖𝘔𝘈𝘋: 𝘕𝘦𝘱𝘵𝘶𝘯𝘦 𝘖𝘳𝘣𝘪𝘵𝘦𝘳 𝘔𝘪𝘴𝘴𝘪𝘰𝘯 𝘧𝘰𝘳 𝘈𝘶𝘳𝘰𝘳𝘢𝘭 𝘋𝘦𝘵𝘦𝘤𝘵𝘪𝘰𝘯\" got accepted for presentation at the IAC 2024 in Milan. We'll be speaking on the 17th of October in the 15:00 session on solar system exploration including ocean worlds. If you're there, come say hi to Danny Tjokrosetio and me!",
+      "description": "\n <span class=\"break-words tvm-parent-container\">\n <span dir=\"ltr\">🥳It's official! Very happy to announce that our paper \"𝘕𝘖𝘔𝘈𝘋: 𝘕𝘦𝘱𝘵𝘶𝘯𝘦 𝘖𝘳𝘣𝘪𝘵𝘦𝘳 𝘔𝘪𝘴𝘴𝘪𝘰𝘯 𝘧𝘰𝘳 𝘈𝘶𝘳𝘰𝘳𝘢𝘭 𝘋𝘦𝘵𝘦𝘤𝘵𝘪𝘰𝘯\" got accepted for presentation at the IAC 2024 in Milan. We'll be speaking on the 17th of October in the 15:00 session on solar system exploration including ocean worlds. If you're there, come say hi to<span class=\"white-space-pre\"> </span><span><a tabindex=\"0\" href=\"https://www.linkedin.com/in/danny-tio/\" id=\"ember419\" class=\"ember-view\">Danny Tjokrosetio</a></span><span class=\"white-space-pre\"> </span>and me!</span>\n </span>\n ",
       "likes_count": "17",
       "images": [
-        "https://media.licdn.com/dms/image/v2/D4E22AQGre7LS3eTlMg/feedshare-shrink_800/feedshare-shrink_800/0/1714567012108?e=1773273600&v=beta&t=yYO9VHPA0XvXapGuNPpGjHmYYWnF1AKba9GAMbLOfpU",
-        "https://media.licdn.com/dms/image/v2/D4E22AQHh0bOhSIypsA/feedshare-shrink_800/feedshare-shrink_800/0/1714567012607?e=1773273600&v=beta&t=rlN5sfksf4Hu8MZMXeB6ri6lWfGDmkoKM0aWTH9N-So"
-      ]
+        "/images/linkedin/7191415282962214912/0.jpg",
+        "/images/linkedin/7191415282962214912/1.jpg"
+      ],
+      "author": {
+        "name": "Jelmar Gerritsen",
+        "headline": "Software engineer @ Waving.ai",
+        "profile_url": "https://www.linkedin.com/in/jelmargerritsen",
+        "avatar": "/images/linkedin/avatars/7388566a72ad89d9.jpg"
+      },
+      "reposted_by": null
     }
   ]
 }

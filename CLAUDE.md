@@ -25,7 +25,7 @@ website (landing page, projects list, MDX/Jupyter blog).
 | `bun run build-script` | `cd src/ts/script && webpack` — recompiles the inline dark-mode script (see below). |
 | `bun run check:script` | Runs `build-script` then `git diff --exit-code src/ts/script/script.js` — fails if the committed artifact is stale. |
 | `bun run convert-notebooks` | `bun scripts/convert_notebooks.ts` — regenerates `content/markdown/*.mdx` from `content/notebooks/*.ipynb`. |
-| `bun run extract-linkedin-posts` | `bun scripts/extract_linkedin_posts.ts` — scrapes `linkedin/linkedin.html` → `linkedin_posts.json` (Playwright). |
+| `bun run extract-linkedin-posts` | `bun scripts/extract_linkedin_posts.ts` — scrapes `linkedin/linkedin.html` → `linkedin_posts.json` + downloads images to `public/images/linkedin/` (Playwright). Re-save `linkedin.html` first; its image URLs expire. |
 | `bun run lint` | `next lint`. |
 | `bun run typecheck` | `tsc --noEmit` (covers `pages/`, `src/`, **and** `scripts/`). |
 | `bun run check` | `typecheck` + `lint`. |
@@ -88,7 +88,11 @@ content/
   markdown/*.mdx         Blog posts. Some are hand-written; some are GENERATED from notebooks
                          (convert-notebooks) — do not hand-edit generated ones.
 data/                    SICOPOLIS spec headers for the ice-sheet post (only sico_spec* tracked).
-linkedin/                linkedin.html (~30 MB manually-saved feed page, committed) + linkedin_posts.json.
+linkedin/                linkedin.html (~30 MB manually-saved feed page, committed) + linkedin_posts.json
+                         (`{ posts }`; each post has its own `author` + `reposted_by`). Post images and
+                         avatars are downloaded by extract-linkedin-posts to public/images/linkedin/
+                         (LinkedIn's CDN URLs are signed + expire); post dates are derived from the
+                         activity id, "time ago" is computed client-side in LinkedInActivity.tsx.
 scripts/                 Bun-run maintenance scripts + README + hooks/. No package.json (uses root deps).
 public/                  Static assets: fonts/, images/, favicon_{light,dark}/, Temml-*.css, cv.pdf,
                          global.css (imported by _document, holds @font-face + Temml import).

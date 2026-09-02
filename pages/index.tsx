@@ -17,10 +17,7 @@ import Link from "components/Link";
 import _ from "lodash";
 import { SVGAttributes } from "react";
 import SpaceSvgs, { WAVE_HEIGHT } from "@components/SpaceSvgs";
-import LinkedInActivity, {
-  LinkedInBio,
-  LinkedInPost,
-} from "@components/LinkedInActivity";
+import LinkedInActivity, { LinkedInPost } from "@components/LinkedInActivity";
 import SEO from "@components/SEO";
 
 const Main = styled.main`
@@ -224,7 +221,6 @@ const Feeds = styled.div`
 const Home = ({
   events,
   posts,
-  bio,
 }: InferGetStaticPropsType<typeof getStaticProps>) => {
   return (
     <>
@@ -338,7 +334,7 @@ const Home = ({
             <MaxWidthWrapper>
               <Feeds>
                 <GitHubActivity events={events} />
-                <LinkedInActivity posts={posts} bio={bio} />
+                <LinkedInActivity posts={posts} />
               </Feeds>
             </MaxWidthWrapper>
           </Second>
@@ -370,25 +366,19 @@ async function fetchLinkedIn() {
   try {
     const json = JSON.parse(await fs.readFile(path.resolve(process.cwd(), "linkedin/linkedin_posts.json"), "utf-8"));
 
-    let posts = json.posts as LinkedInPost[];
-    let bio = json.bio as LinkedInBio;
-
-    return { posts, bio };
+    return { posts: json.posts as LinkedInPost[] };
   } catch (err) {
     console.error(err);
-    return {
-      posts: [] as LinkedInPost[],
-      bio: {} as LinkedInBio,
-    };
+    return { posts: [] as LinkedInPost[] };
   }
 }
 
 export const getStaticProps = (async (context) => {
   const events = await fetchGithub();
-  const { posts, bio } = await fetchLinkedIn();
+  const { posts } = await fetchLinkedIn();
 
   return {
-    props: { events, posts, bio },
+    props: { events, posts },
   };
 }) satisfies GetStaticProps<any, any>;
 
