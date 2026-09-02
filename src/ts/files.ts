@@ -9,8 +9,21 @@ import remarkGfm from "remark-gfm";
 import { existsSync } from "fs";
 import fs from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 
 const MARKDOWN_FOLDER = "content/markdown";
+
+// Tiny base64-encoded thumbnail used as a `next/image` blur-up placeholder
+// while the real image loads.
+async function getBlurDataURL(absolutePath: string): Promise<string | undefined> {
+  try {
+    const buffer = await sharp(absolutePath).resize(10).toFormat("webp").toBuffer();
+    return `data:image/webp;base64,${buffer.toString("base64")}`;
+  } catch (err) {
+    console.error(`Failed to generate blur placeholder for ${absolutePath}:`, err);
+    return undefined;
+  }
+}
 
 function makeExcerpt(source: string, characters: number = 150) {
   const noTitles = source.replace(/^#\s+.*/gm, "");
@@ -24,7 +37,7 @@ function makeExcerpt(source: string, characters: number = 150) {
   );
 }
 
-function getImageProperties(file: string, frontmatter: { [key: string]: any }) {
+async function getImageProperties(file: string, frontmatter: { [key: string]: any }) {
   try {
     const a1 = [
       "images",
@@ -36,7 +49,8 @@ function getImageProperties(file: string, frontmatter: { [key: string]: any }) {
 
     if (existsSync(p1)) {
       const { width, height } = getImageSize(p1);
-      return { src: path.join("/", ...a1), width: width!, height: height! };
+      const blurDataURL = await getBlurDataURL(p1);
+      return { src: path.join("/", ...a1), width: width!, height: height!, blurDataURL };
     }
 
     const a2 = ["images", frontmatter.image];
@@ -44,7 +58,8 @@ function getImageProperties(file: string, frontmatter: { [key: string]: any }) {
 
     if (existsSync(p2)) {
       const { width, height } = getImageSize(p2);
-      return { src: path.join("/", ...a2), width: width!, height: height! };
+      const blurDataURL = await getBlurDataURL(p2);
+      return { src: path.join("/", ...a2), width: width!, height: height!, blurDataURL };
     }
   } catch (err) {
     console.error(`Failed to get image dimensions for ${file}:`, err);
@@ -55,11 +70,11 @@ function getImageProperties(file: string, frontmatter: { [key: string]: any }) {
   return undefined;
 }
 
-function maybeFixFrontmatter(
+async function maybeFixFrontmatter(
   file: string,
   source: string,
   frontmatter: { [key: string]: any }
-): Frontmatter {
+): Promise<Frontmatter> {
   if (frontmatter.date && frontmatter.date instanceof Date) {
     frontmatter.date = frontmatter.date.toISOString();
   }
@@ -78,7 +93,7 @@ function maybeFixFrontmatter(
   }
 
   if (frontmatter.image) {
-    const image = getImageProperties(file, frontmatter);
+    const image = await getImageProperties(file, frontmatter);
 
     if (image) {
       frontmatter.image = image;
@@ -141,6 +156,39 @@ function remarkGetCodeFile() {
 
     if (child.type === "mdxJsxFlowElement" && child.name === "Cell") {
       // TODO
+    }
+
+    if (
+      child.type === "mdxJsxFlowElement" &&
+      child.name === "Image" &&
+      child.attributes
+    ) {
+      const srcAttr = child.attributes.find(
+        (attr: any) =>
+          attr.type === "mdxJsxAttribute" &&
+          attr.name === "src" &&
+          typeof attr.value === "string"
+      );
+
+      if (srcAttr && srcAttr.value.startsWith("/")) {
+        const absolutePath = path.resolve(
+          process.cwd(),
+          "public",
+          srcAttr.value.slice(1)
+        );
+
+        if (existsSync(absolutePath)) {
+          const blurDataURL = await getBlurDataURL(absolutePath);
+
+          if (blurDataURL) {
+            child.attributes.push({
+              type: "mdxJsxAttribute",
+              name: "blurDataURL",
+              value: blurDataURL,
+            });
+          }
+        }
+      }
     }
 
     if (child.children) {
@@ -212,7 +260,7 @@ async function readMarkdownFile(file: string) {
   const extension = path.extname(file);
   const slug = file.replace(extension, "");
   const frontmatter = frontMatter(source);
-  mdx.frontmatter = maybeFixFrontmatter(
+  mdx.frontmatter = await maybeFixFrontmatter(
     file,
     source
       .split("\n")

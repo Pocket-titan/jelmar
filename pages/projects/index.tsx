@@ -231,7 +231,12 @@ const Project = ({ title, description, tags, url, image }: Project) => {
               ...(image.style || {}),
             }}
           >
-            <Img src={image.src} alt={title} loading="eager" />
+            <Img
+              src={image.src}
+              alt={title}
+              loading="eager"
+              {...(typeof image.src !== "string" ? { placeholder: "blur" } : {})}
+            />
           </Right>
         )}
       </StyledLink>

@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from 'path';
+import sharp from "sharp";
 import type { InferGetStaticPropsType, GetStaticProps } from "next";
 import styled from "styled-components";
 import DefaultLayout from "src/layouts/DefaultLayout";
@@ -17,7 +18,10 @@ import Link from "components/Link";
 import _ from "lodash";
 import { SVGAttributes } from "react";
 import SpaceSvgs, { WAVE_HEIGHT } from "@components/SpaceSvgs";
-import LinkedInActivity, { LinkedInPost } from "@components/LinkedInActivity";
+import LinkedInActivity, {
+  LinkedInPost,
+  RawLinkedInPost,
+} from "@components/LinkedInActivity";
 import SEO from "@components/SEO";
 
 const Main = styled.main`
@@ -362,11 +366,36 @@ async function fetchGithub() {
   }
 }
 
+// Tiny base64-encoded thumbnail used as a `next/image` blur-up placeholder
+// while the real (locally downloaded) LinkedIn image loads.
+async function getBlurDataURL(publicSrc: string): Promise<string | undefined> {
+  try {
+    const absolutePath = path.resolve(process.cwd(), "public", publicSrc.slice(1));
+    const buffer = await sharp(absolutePath).resize(10).toFormat("webp").toBuffer();
+    return `data:image/webp;base64,${buffer.toString("base64")}`;
+  } catch (err) {
+    console.error(`Failed to generate blur placeholder for ${publicSrc}:`, err);
+    return undefined;
+  }
+}
+
 async function fetchLinkedIn() {
   try {
     const json = JSON.parse(await fs.readFile(path.resolve(process.cwd(), "linkedin/linkedin_posts.json"), "utf-8"));
 
-    return { posts: json.posts as LinkedInPost[] };
+    const posts = await Promise.all(
+      (json.posts as RawLinkedInPost[]).map(async (post) => ({
+        ...post,
+        images: await Promise.all(
+          post.images.map(async (src) => ({
+            src,
+            blurDataURL: await getBlurDataURL(src),
+          }))
+        ),
+      }))
+    );
+
+    return { posts };
   } catch (err) {
     console.error(err);
     return { posts: [] as LinkedInPost[] };

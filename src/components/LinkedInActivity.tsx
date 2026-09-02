@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import NextImage from "next/image";
 import {
   FaLinkedin as LinkedInLogo,
   FaThumbsUp as ThumbsUp,
@@ -309,6 +310,7 @@ const ImagesWrapper = styled.div<{ $nrows: number; $ncols: number }>`
 `;
 
 const ImageWrapper = styled.div`
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -318,9 +320,7 @@ const ImageWrapper = styled.div`
   overflow: clip;
 `;
 
-const Image = styled.img`
-  height: 100%;
-  width: 100%;
+const Image = styled(NextImage)`
   object-fit: cover;
 `;
 
@@ -344,7 +344,7 @@ const layouts: { [key: number]: (number | string)[][] } = {
   ],
 };
 
-const Images = ({ images }: { images: string[] }) => {
+const Images = ({ images }: { images: LinkedInImage[] }) => {
   const nrows = Math.ceil(images.length / 3);
   const ncols = Math.min(images.length, 3);
 
@@ -354,13 +354,20 @@ const Images = ({ images }: { images: string[] }) => {
     <ImagesWrapper $nrows={nrows} $ncols={ncols}>
       {images.slice(0, 4).map((image, i) => (
         <ImageWrapper
-          key={image}
+          key={image.src}
           style={{
             gridRow: layout[i][0],
             gridColumn: layout[i][1],
           }}
         >
-          <Image src={image} alt="image" />
+          <Image
+            src={image.src}
+            alt="image"
+            fill
+            {...(image.blurDataURL
+              ? { placeholder: "blur", blurDataURL: image.blurDataURL }
+              : {})}
+          />
         </ImageWrapper>
       ))}
     </ImagesWrapper>
@@ -398,11 +405,12 @@ type LinkedInAuthor = {
   avatar: string | null;
 };
 
-type LinkedInPost = {
+type LinkedInImage = { src: string; blurDataURL?: string };
+
+type LinkedInPostBase = {
   id: string;
   link: string;
   description: string;
-  images: string[];
   likes_count: string;
   // ISO date derived from the post id; drives the rendered "time ago".
   date: string | null;
@@ -414,6 +422,12 @@ type LinkedInPost = {
   reposted_by: { name: string | null; profile_url: string | null } | null;
 };
 
-export type { LinkedInPost, LinkedInAuthor };
+// Shape of a post as stored in linkedin_posts.json.
+type RawLinkedInPost = LinkedInPostBase & { images: string[] };
+
+// Shape after getStaticProps resolves each image's blur-up placeholder.
+type LinkedInPost = LinkedInPostBase & { images: LinkedInImage[] };
+
+export type { LinkedInPost, RawLinkedInPost, LinkedInAuthor, LinkedInImage };
 
 export default LinkedInActivity;

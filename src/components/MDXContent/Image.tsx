@@ -70,6 +70,7 @@ const Image = ({
   caption,
   maxWidth,
   maxHeight,
+  blurDataURL,
 }: {
   src: string;
   alt?: string;
@@ -78,6 +79,7 @@ const Image = ({
   caption?: string | ReactNode;
   maxWidth?: number;
   maxHeight?: number;
+  blurDataURL?: string;
 }) => {
   const props: Omit<ComponentProps<typeof NextImage>, "src" | "alt" | "ref"> = {
     ...(width && height
@@ -88,6 +90,12 @@ const Image = ({
       : {
           fill: true,
         }),
+    ...(blurDataURL
+      ? {
+          placeholder: "blur",
+          blurDataURL,
+        }
+      : {}),
   };
 
   const wrapperStyle: CSSProperties = {

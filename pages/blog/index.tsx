@@ -74,6 +74,9 @@ function Post({
               height={image.height}
               alt={title}
               loading="eager"
+              {...(image.blurDataURL
+                ? { placeholder: "blur", blurDataURL: image.blurDataURL }
+                : {})}
             />
           </Right>
         )}
