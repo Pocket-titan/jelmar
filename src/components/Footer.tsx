@@ -3,6 +3,8 @@ import Socials from "components/Socials";
 import { CSSProperties } from "react";
 
 const Outer = styled.footer`
+  margin-top: -1px;
+  margin-bottom: 1px;
   transition: background 350ms ease 0s;
   width: 100vw;
   /* padding-left: calc(var(--scrollbar-width) - (100vw - 100%)); */

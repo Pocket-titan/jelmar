@@ -1,5 +1,5 @@
 import fs from "fs/promises";
-import path from 'path';
+import path from "path";
 import sharp from "sharp";
 import type { InferGetStaticPropsType, GetStaticProps } from "next";
 import styled from "styled-components";
@@ -7,21 +7,13 @@ import DefaultLayout from "src/layouts/DefaultLayout";
 import MaxWidthWrapper from "@components/MaxWidthWrapper";
 import GitHubActivity, { GitHubEvent } from "@components/GitHubActivity";
 import Face from "components/Face";
-import {
-  BREAKPOINTS,
-  BREAKPOINT_SIZES,
-  DARK_COLORS,
-  LIGHT_COLORS,
-} from "ts/theme";
+import { BREAKPOINTS, BREAKPOINT_SIZES, DARK_COLORS, LIGHT_COLORS } from "ts/theme";
 import Socials from "components/Socials";
 import Link from "components/Link";
 import _ from "lodash";
 import { SVGAttributes } from "react";
 import SpaceSvgs, { WAVE_HEIGHT } from "@components/SpaceSvgs";
-import LinkedInActivity, {
-  LinkedInPost,
-  RawLinkedInPost,
-} from "@components/LinkedInActivity";
+import LinkedInActivity, { LinkedInPost, RawLinkedInPost } from "@components/LinkedInActivity";
 import SEO from "@components/SEO";
 
 const Main = styled.main`
@@ -85,10 +77,14 @@ const Greeting = styled.h1`
 
   @keyframes slideInFromLeft {
     0% {
-      background-size: 100% 0.2em, 0 0.2em;
+      background-size:
+        100% 0.2em,
+        0 0.2em;
     }
     100% {
-      background-size: 0 0.2em, 100% 0.2em;
+      background-size:
+        0 0.2em,
+        100% 0.2em;
     }
   }
 
@@ -100,18 +96,17 @@ const Greeting = styled.h1`
     left: -5%;
     height: 5px;
     border-radius: 2px;
-    background: none,
-      linear-gradient(
-        111.3deg,
-        var(--color-primary) 9.6%,
-        var(--color-secondary) 93.6%
-      );
-    background-size: 100% 0.2em, 0 0.2em;
-    background-position: 100% 100%, 0 100%;
+    background:
+      none, linear-gradient(111.3deg, var(--color-primary) 9.6%, var(--color-secondary) 93.6%);
+    background-size:
+      100% 0.2em,
+      0 0.2em;
+    background-position:
+      100% 100%,
+      0 100%;
     background-repeat: no-repeat;
     /* transition: background-size 350ms ease 0s; */
-    animation: slideInFromLeft 600ms cubic-bezier(0.65, 0, 0.35, 1) 500ms 1
-      normal forwards;
+    animation: slideInFromLeft 600ms cubic-bezier(0.65, 0, 0.35, 1) 500ms 1 normal forwards;
     /* transition: background 350ms ease 0s; */
     /* transition --color-primary 350ms ease 0s, --color-secondary 350ms ease 0s; */
   }
@@ -129,7 +124,9 @@ const UnderlinedLink = styled(Link)`
     text-decoration-color: var(--color-primary);
   }
 
-  transition: color 350ms ease 0s, text-decoration-color 350ms ease 0s;
+  transition:
+    color 350ms ease 0s,
+    text-decoration-color 350ms ease 0s;
 `;
 
 const Arrow = (props: SVGAttributes<SVGElement>) => (
@@ -148,10 +145,7 @@ const Arrow = (props: SVGAttributes<SVGElement>) => (
       strokeLinejoin="round"
       // transform="matrix(-0.5150380749100543,0.8571673007021123,-0.8571673007021123,-0.5150380749100543,785.8821502448666,263.14830968317676)"
     >
-      <path
-        d="M 1209 0 Q 693 702 450 400.6022"
-        markerEnd="url(#SvgjsMarker1999)"
-      ></path>
+      <path d="M 1209 0 Q 693 702 450 400.6022" markerEnd="url(#SvgjsMarker1999)"></path>
     </g>
     <defs>
       <marker
@@ -222,16 +216,10 @@ const Feeds = styled.div`
   }
 `;
 
-const Home = ({
-  events,
-  posts,
-}: InferGetStaticPropsType<typeof getStaticProps>) => {
+const Home = ({ events, posts }: InferGetStaticPropsType<typeof getStaticProps>) => {
   return (
     <>
-      <SEO
-        darkColor={DARK_COLORS.background}
-        lightColor={LIGHT_COLORS.background}
-      />
+      <SEO darkColor={DARK_COLORS.background} lightColor={LIGHT_COLORS.background} />
       <DefaultLayout
         childStyles={{ display: "flex" }}
         footerStyles={{
@@ -260,8 +248,7 @@ const Home = ({
                         pointerEvents: "none",
                         right: 0,
                         top: 0,
-                        transform:
-                          "scale(calc(1/1.2)) translate(53%, -45%) rotate(-15deg)",
+                        transform: "scale(calc(1/1.2)) translate(53%, -45%) rotate(-15deg)",
                       }}
                     />
                     <ContactText>contact me!</ContactText>
@@ -280,14 +267,12 @@ const Home = ({
                   <Greeting>hi!</Greeting>
                 </div>
                 <div>
-                  My name is Jelmar. I&apos;m currently finishing up a MSc in
-                  Aerospace Engineering at TU Delft in the Netherlands. I&apos;m
-                  passionate about science and software engineering. Have a look
-                  at some of the{" "}
-                  <UnderlinedLink href="/projects">projects</UnderlinedLink>{" "}
-                  I&apos;ve done, or see my{" "}
-                  <UnderlinedLink href="/blog">blog</UnderlinedLink> if
-                  you&apos;re interested in my writings.
+                  My name is Jelmar. I&apos;m a Scientific Software Engineer with an MSc in
+                  Aerospace Engineering. I&apos;m passionate about translating scientific research
+                  into performant, maintainable and explainable software. Have a look at some of the{" "}
+                  <UnderlinedLink href="/projects">projects</UnderlinedLink> I&apos;ve done, or see
+                  my <UnderlinedLink href="/blog">blog</UnderlinedLink> if you&apos;re interested in
+                  my writings.
                 </div>
               </Right>
             </TwoColumns>
@@ -350,14 +335,11 @@ const Home = ({
 
 async function fetchGithub() {
   try {
-    const data = await fetch(
-      `https://api.github.com/users/pocket-titan/events`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-        },
-      }
-    );
+    const data = await fetch(`https://api.github.com/users/pocket-titan/events`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+      },
+    });
     const events = (await data.json()) as GitHubEvent[];
     return events;
   } catch (err) {
@@ -381,7 +363,9 @@ async function getBlurDataURL(publicSrc: string): Promise<string | undefined> {
 
 async function fetchLinkedIn() {
   try {
-    const json = JSON.parse(await fs.readFile(path.resolve(process.cwd(), "linkedin/linkedin_posts.json"), "utf-8"));
+    const json = JSON.parse(
+      await fs.readFile(path.resolve(process.cwd(), "linkedin/linkedin_posts.json"), "utf-8")
+    );
 
     const posts = await Promise.all(
       (json.posts as RawLinkedInPost[]).map(async (post) => ({
