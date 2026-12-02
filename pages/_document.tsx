@@ -42,6 +42,10 @@ class MyDocument extends Document {
     return (
       <Html lang="en">
         <Head>
+          {/* Tell dark-mode extensions (Noir, Dark Reader, ...) that this site
+              has its own dark theme, so they don't invert it a second time. */}
+          <meta name="color-scheme" content="light dark" />
+          <meta name="darkreader-lock" />
           <link rel="stylesheet" href="/global.css" />
           <link rel="manifest" href="/site.webmanifest" />
           <link

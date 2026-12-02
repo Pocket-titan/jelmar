@@ -338,10 +338,20 @@ async function fetchGithub() {
     const data = await fetch(`https://api.github.com/users/pocket-titan/events`, {
       headers: {
         Accept: "application/vnd.github+json",
+        // Optional: unauthenticated requests are limited to 60/hour per IP, which
+        // `next dev` burns through quickly (getStaticProps runs on every request).
+        ...(process.env.GITHUB_TOKEN && {
+          Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+        }),
       },
     });
-    const events = (await data.json()) as GitHubEvent[];
-    return events;
+    const json = await data.json();
+    // On errors (e.g. rate limiting) GitHub returns `{ message }`, not an array.
+    if (!data.ok || !Array.isArray(json)) {
+      console.error(`GitHub events fetch failed (${data.status}):`, json?.message);
+      return [];
+    }
+    return json as GitHubEvent[];
   } catch (err) {
     console.error(err);
     return [];

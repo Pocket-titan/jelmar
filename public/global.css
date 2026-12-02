@@ -2,10 +2,12 @@
 
 html[data-theme="dark"] {
   background: hsl(223, 28%, 13%);
+  color-scheme: dark;
 }
 
 html[data-theme="light"] {
   background: white;
+  color-scheme: light;
 }
 
 :root {
