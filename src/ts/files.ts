@@ -1,12 +1,12 @@
 import type { Frontmatter } from "src/components/MDXContent";
 import { serialize } from "next-mdx-remote/serialize";
-import getImageSize from "image-size";
+import { imageSize } from "image-size";
 import { slug } from "github-slugger";
 import frontMatter from "front-matter";
 import rehypeSlug from "rehype-slug";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import fs from "fs/promises";
 import path from "path";
 import sharp from "sharp";
@@ -48,7 +48,7 @@ async function getImageProperties(file: string, frontmatter: { [key: string]: an
     const p1 = path.resolve(process.cwd(), "public", ...a1);
 
     if (existsSync(p1)) {
-      const { width, height } = getImageSize(p1);
+      const { width, height } = imageSize(readFileSync(p1));
       const blurDataURL = await getBlurDataURL(p1);
       return { src: path.join("/", ...a1), width: width!, height: height!, blurDataURL };
     }
@@ -57,7 +57,7 @@ async function getImageProperties(file: string, frontmatter: { [key: string]: an
     const p2 = path.resolve(process.cwd(), "public", ...a2);
 
     if (existsSync(p2)) {
-      const { width, height } = getImageSize(p2);
+      const { width, height } = imageSize(readFileSync(p2));
       const blurDataURL = await getBlurDataURL(p2);
       return { src: path.join("/", ...a2), width: width!, height: height!, blurDataURL };
     }

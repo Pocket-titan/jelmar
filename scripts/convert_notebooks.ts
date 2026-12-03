@@ -1,6 +1,6 @@
 import path from "path";
 import fs from "fs/promises";
-import { writeFileSync, mkdirSync } from "fs";
+import { writeFileSync, mkdirSync, readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { gfm } from "micromark-extension-gfm";
 import { mdxjs } from "micromark-extension-mdxjs";
@@ -11,7 +11,7 @@ import { gfmFromMarkdown, gfmToMarkdown } from "mdast-util-gfm";
 import { math } from "micromark-extension-math";
 import { toMarkdown } from "mdast-util-to-markdown";
 import { map } from "unist-util-map";
-import getImageSize from "image-size";
+import { imageSize } from "image-size";
 import type { Notebook, NotebookCell, NotebookOutput } from "../src/ts/notebook";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -213,7 +213,7 @@ const mapCellOutput = async (
   }
 
   if (isPath(png)) {
-    const { width, height } = getImageSize(path.join("public", png));
+    const { width, height } = imageSize(readFileSync(path.join("public", png)));
 
     output.metadata = {
       ...(output.metadata || {}),
@@ -315,9 +315,9 @@ function reparseMarkdown(source: string, slug: string, nr: number) {
         (attr) => attr.type === "mdxJsxAttribute" && attr.name === "height"
       );
 
-      const dimensions = getImageSize(
+      const dimensions = imageSize(readFileSync(
         path.join("public", src.value!.toString())
-      );
+      ));
 
       const widthAttr = {
         type: "mdxJsxAttribute",
