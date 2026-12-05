@@ -92,7 +92,7 @@ const projects: Project[] = [
 ];
 
 const Main = styled.main`
-  padding-top: 32px;
+  padding-top: 24px;
 `;
 
 const Article = styled.article`
@@ -113,14 +113,15 @@ const Bottom = styled.div`
 `;
 
 const Title = styled.h3`
+  font-size: 1.2rem;
   transition: color 250ms ease 0s;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 `;
 
 const Description = styled.p`
-  font-size: 1.1rem;
+  font-size: 1rem;
   margin-top: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
   flex: 1;
 `;
 
@@ -202,7 +203,7 @@ const Right = styled.div`
   align-items: center;
   justify-content: center;
 
-  margin-left: 32px;
+  margin-left: 24px;
 
   @media ${(p) => p.theme.breakpoints.smAndSmaller} {
     margin-left: 16px;

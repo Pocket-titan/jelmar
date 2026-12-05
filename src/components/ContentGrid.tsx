@@ -18,7 +18,7 @@ const Header = styled.div`
 `;
 
 const Title = styled(Heading)`
-  padding-bottom: 16px;
+  padding-bottom: 12px;
 
   @media (min-width: 1150px) {
     padding-left: 0;
@@ -29,7 +29,7 @@ const Grid = styled.div<{ type: "grid" | "list" }>`
   display: grid;
   grid-template-columns: ${(p) =>
     p.type === "grid" ? "repeat(auto-fill, minmax(400px, 1fr))" : "1fr"};
-  grid-gap: 24px;
+  grid-gap: 20px;
 
   @media ${(p) => p.theme.breakpoints.smAndSmaller} {
     grid-template-columns: 1fr;
@@ -43,7 +43,7 @@ const Grid = styled.div<{ type: "grid" | "list" }>`
 const GridItem = styled.div`
   background: var(--color-subtle-floating);
   /* background: hsl(220, 23%, 95%); */
-  padding: 24px 24px 24px 24px;
+  padding: 20px;
   border-radius: 8px;
   transition: background 350ms ease 0s;
   box-shadow: ${SHADOWS.low};
@@ -54,7 +54,7 @@ const GridItem = styled.div`
   }
 
   @media ${(p) => p.theme.breakpoints.smAndSmaller} {
-    padding: 16px 16px 16px 16px;
+    padding: 16px;
   }
 `;
 
