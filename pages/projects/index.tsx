@@ -8,6 +8,7 @@ import Link from "components/Link";
 import { capitalize } from "ts/utils";
 import GreenlandImage from "public/images/projects/greenland_ice.png";
 import ApygeeLogo from "public/images/projects/apygee_logo.jpg";
+import HexaflexImage from "public/images/projects/hexaflex_logo.png";
 import WikigraphImage from "public/images/projects/wikigraph_logo_new_w_1024.png";
 import WhcImage from "public/images/projects/whc.png";
 import ExternalLinkIcon from "@components/ExternalLinkIcon";
@@ -44,6 +45,20 @@ const projects: Project[] = [
     date: {
       year: 2024,
       month: 5,
+    },
+  },
+  {
+    title: "Hexaflex",
+    description:
+      "Peer-to-peer hexagonal board games in your browser using WebRTC.",
+    tags: ["React"],
+    url: "https://pocket-titan.github.io/hexaflex/",
+    image: {
+      src: HexaflexImage,
+    },
+    date: {
+      year: 2023,
+      month: 7,
     },
   },
   {
