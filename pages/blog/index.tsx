@@ -37,7 +37,7 @@ function Blog({ files }: StaticProps) {
 }
 
 const Main = styled.main`
-  padding-top: 32px;
+  padding-top: 24px;
 `;
 
 function Post({
