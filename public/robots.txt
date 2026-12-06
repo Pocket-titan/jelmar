@@ -1,0 +1,5 @@
+# All crawlers, including AI assistants and search (GPTBot, ClaudeBot, PerplexityBot, ...), are welcome.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.jelmar.eu/sitemap.xml

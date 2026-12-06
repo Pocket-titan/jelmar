@@ -43,8 +43,10 @@ pages/
                          user "pocket-titan") + reads linkedin/linkedin_posts.json.
   blog/index.tsx         Post list. Reads all MDX via ts/files.readFiles().
   blog/[slug].tsx        Single post. readFile(slug) → <MDXContent>, TOC from headings.
-  projects/index.tsx     Project list. Projects are a HARD-CODED array in this file, not content.
+  projects/index.tsx     Project list. Projects are a HARD-CODED array in src/ts/projects.ts.
   projects/[slug].tsx    Stub, unused ("project" placeholder).
+  sitemap.xml.tsx, llms.txt.tsx  Dynamic (getServerSideProps) sitemap + llms.txt (AI-readable
+                         profile summary built from ts/profile, ts/projects and blog posts).
   {rss,atom,json}.tsx    Feeds at site root. 2-line files: getServerSideProps =
   blog/{rss,atom,json}.tsx  makeFeedServerSideProps("<kind>") from src/ts/feed-handler.ts;
                          default export renders null. Same 6 routes, one shared impl.
@@ -71,6 +73,10 @@ src/
                          Single source of truth for design tokens.
     utils.ts             capitalize, formatDate, keysToVariables (obj → CSS custom props),
                          generateFeed (feed lib), stringifyChildren, throttle.
+    profile.ts           CV data (experience, education, skills, papers) + SITE_URL/SITE_NAME +
+                         personJsonLd(). Feeds homepage JSON-LD, SEO defaults and /llms.txt.
+                         Keep in sync with public/cv.pdf.
+    projects.ts          The projects array (used by /projects and /llms.txt).
     feed-handler.ts      makeFeedServerSideProps(kind) — shared body of the 6 feed routes.
     notebook.ts          Shared Jupyter types (Notebook / NotebookCell / NotebookOutput …),
                          imported by scripts/convert_notebooks.ts AND MDXContent/Notebook/Cell.tsx.
@@ -150,7 +156,7 @@ interchangeably across the codebase. `@app/*` / `@/*` → `./app/*` (does not ex
   (`title`, `date`, `excerpt`, optional `image`, `tags`). For a notebook post, add the
   `.ipynb` to `content/notebooks/` and run `convert-notebooks`; the first code cell is
   frontmatter-as-comments, handled by `scripts/convert_notebooks.ts`.
-- **Adding a project**: edit the `projects` array in `pages/projects/index.tsx` (and add an
+- **Adding a project**: edit the `projects` array in `src/ts/projects.ts` (and add an
   image under `public/images/projects/`). Projects are not content files.
 - `pages/projects/[slug].tsx` is an unfinished stub — projects currently only link out.
 - The 6 feed pages share `src/ts/feed-handler.ts`; edit behaviour there, not per-file. Feed
@@ -162,6 +168,10 @@ interchangeably across the codebase. `@app/*` / `@/*` → `./app/*` (does not ex
 - `styled-components` SSR is wired in `_document.tsx`; keep that `getInitialProps` intact.
 - Landing page GitHub feed calls the unauthenticated GitHub API at build time — it can rate-limit
   and silently returns `[]` (see `fetchGithub`). LinkedIn data is a static committed JSON snapshot.
+- **AI/recruiter readability**: `<Code>` renders a plain `<code class="ssr-code">` fallback into the
+  server HTML (CodeMirror is client-only); `SEO` takes a `jsonLd` prop. Update `ts/profile.ts`
+  whenever the CV changes, or the JSON-LD/llms.txt go stale. Do not edit visible page copy
+  (bio, project text) for AI purposes — the owner's wording is intentional; use metadata instead.
 - `src/components/MDXContent/SSRCode/` is an empty placeholder (see README TODO about SSR-ing
   CodeMirror/Temml to cut client bundle weight).
 - `target: "es5"` in tsconfig; keep that in mind for the compiled `script.ts`.
@@ -184,7 +194,7 @@ Done (kept here as a record of why things look the way they do):
 Still open:
 
 4. **Move projects into content.** A `content/projects/*.mdx` (or JSON) source would match the
-   blog pattern and remove the hard-coded array in `pages/projects/index.tsx`; the unused
+   blog pattern and replace the hard-coded array in `src/ts/projects.ts`; the unused
    `pages/projects/[slug].tsx` stub suggests this was intended.
 8. **`script.js` is bloated.** `script.ts` → `ts/utils` → `feed` / `xml-js`, so the ~77 KB
    blocking pre-paint script is mostly the feed library. Split the theme helpers out of

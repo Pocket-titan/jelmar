@@ -18,6 +18,7 @@ function Blog({ files }: StaticProps) {
     <>
       <SEO
         title="Blog"
+        description="Technical writing by Jelmar Gerritsen on scientific computing, climate and ice-sheet modelling, and software."
         darkColor={DARK_COLORS.subtleBackground}
         lightColor={LIGHT_COLORS.subtleBackground}
       />

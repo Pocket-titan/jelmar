@@ -58,7 +58,7 @@ const Code = ({
   const isMergeEditor = oldValue !== undefined;
   const name = findName(language) || language;
   const prefix = findPrefix(name);
-  const { ref } = useEditor(
+  const { ref, view } = useEditor(
     {
       value: currentValue,
       oldValue: isMergeEditor ? customDedent(oldValue) : undefined,
@@ -131,7 +131,15 @@ const Code = ({
               : "var(--padding-y)",
           }}
           ref={(x) => (ref.current = x as any)}
-        />
+        >
+          {/* Plain-text fallback so the code is in the server-rendered HTML (crawlers, AI tools,
+              no-JS readers). Replaced by the CodeMirror view once it mounts on the client. */}
+          {!view && (
+            <code className="ssr-code" style={{ whiteSpace: wrapLines ? "pre-wrap" : "pre" }}>
+              {currentValue}
+            </code>
+          )}
+        </EditorWrapper>
       </CodeWrapper>
     </pre>
   );
@@ -313,6 +321,19 @@ const EditorWrapper = styled.div`
 
   * {
     line-height: 1.5 !important;
+  }
+
+  .ssr-code {
+    display: block;
+    overflow-x: auto;
+    font-size: inherit;
+    background: none;
+    padding: 0;
+  }
+
+  /* CodeMirror mounts before React removes the fallback; never show both. */
+  &:has(.cm-editor) .ssr-code {
+    display: none;
   }
 
   div.cm-line {

@@ -15,6 +15,7 @@ import { SVGAttributes } from "react";
 import SpaceSvgs, { WAVE_HEIGHT } from "@components/SpaceSvgs";
 import LinkedInActivity, { LinkedInPost, RawLinkedInPost } from "@components/LinkedInActivity";
 import SEO from "@components/SEO";
+import { personJsonLd } from "@ts/profile";
 
 const Main = styled.main`
   padding-top: 48px;
@@ -219,7 +220,11 @@ const Feeds = styled.div`
 const Home = ({ events, posts }: InferGetStaticPropsType<typeof getStaticProps>) => {
   return (
     <>
-      <SEO darkColor={DARK_COLORS.background} lightColor={LIGHT_COLORS.background} />
+      <SEO
+        darkColor={DARK_COLORS.background}
+        lightColor={LIGHT_COLORS.background}
+        jsonLd={personJsonLd()}
+      />
       <DefaultLayout
         childStyles={{ display: "flex" }}
         footerStyles={{
