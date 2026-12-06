@@ -12,7 +12,12 @@ import { math } from "micromark-extension-math";
 import { toMarkdown } from "mdast-util-to-markdown";
 import { map } from "unist-util-map";
 import { imageSize } from "image-size";
-import type { Notebook, NotebookCell, NotebookOutput } from "../src/ts/notebook";
+import type {
+  Notebook,
+  NotebookCell,
+  NotebookOutput,
+  NotebookOutputData,
+} from "../src/ts/notebook";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -101,11 +106,16 @@ async function readNotebookFile(file: string) {
     notebook.metadata.kernelspec?.language ||
     notebook.metadata.language_info.name;
 
-  let startCell = 1;
   let frontmatter = parseFrontmatterCell(notebook.cells[0]);
+  let bodyCells = notebook.cells.slice(1);
   if (!frontmatter.includes("title:")) {
-    startCell = 2;
-    const title = parseTitleCell(notebook.cells[1]);
+    // Title = the first `# Heading` of cell 1. Only that line is consumed: anything
+    // else in the cell (byline, intro paragraphs) stays in the post.
+    const [title, rest] = splitTitleCell(bodyCells[0]);
+    // Drop the cell when the title was all it held (keeps output file numbering stable).
+    bodyCells = rest.some((line) => line.trim().length > 0)
+      ? [{ ...bodyCells[0], source: rest }, ...bodyCells.slice(1)]
+      : bodyCells.slice(1);
     let lines = frontmatter.split("\n");
     const idx = lines.indexOf("---");
     lines.splice(idx + 1, 0, `title: ${title}`);
@@ -115,7 +125,7 @@ async function readNotebookFile(file: string) {
   const extension = path.extname(file);
   const slug = file.replace(extension, "");
 
-  const cells = await fixHeadingLevels(notebook.cells.slice(startCell))
+  const cells = await fixHeadingLevels(bodyCells)
     .map((cell) =>
       cell.cell_type === "code"
         ? {
@@ -156,15 +166,25 @@ const parseFrontmatterCell = ({ cell_type, source }: NotebookCell) => {
     .join("\n");
 };
 
-const parseTitleCell = ({ cell_type, source }: NotebookCell) => {
+const splitTitleCell = ({
+  cell_type,
+  source,
+}: NotebookCell): [string, string[]] => {
   if (cell_type !== "markdown") {
     throw new Error("Error parsing title");
   }
 
-  return source
-    .filter((line) => line.trim().length > 0)
-    .map((line) => line.replace("#", "").trim())[0]
-    .trim();
+  const idx = source.findIndex((line) => line.trim().length > 0);
+  if (idx === -1 || !source[idx].trim().startsWith("#")) {
+    throw new Error("Error parsing title: cell 1 must start with a # heading");
+  }
+
+  const title = source[idx].replace(/^\s*#+/, "").trim();
+  const rest = source.slice(idx + 1);
+  // Drop blank lines directly after the title.
+  while (rest.length > 0 && rest[0].trim().length === 0) rest.shift();
+
+  return [title, rest];
 };
 
 function saveDataUrl(src: string, folder: string, filename: string): string {
@@ -188,11 +208,88 @@ function isPath(str: string) {
   return unixPathPattern.test(str);
 }
 
+/** HTML outputs bigger than this are not inlined into the MDX (they'd bloat page props). */
+const MAX_INLINE_HTML = 100_000;
+
+const decodeHtmlEntities = (s: string) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+
+/**
+ * Rewrites `text/html` outputs:
+ * - folium / branca maps (`<iframe srcdoc="...">`) are written to
+ *   `public/notebooks/<slug>/output_<i>.html` and replaced by an `application/x-iframe`
+ *   entry pointing at that file (rendered as a lazy <iframe> by Cell.tsx). The map's
+ *   fixed pixel width is made fluid so it fits the article column.
+ * - pandas DataFrame tables are kept (minus their `<style scoped>` block).
+ * - anything else that's large is dropped; the text/plain fallback remains.
+ */
+function mapHtmlOutput(
+  data: NotebookOutputData,
+  metadata: Record<string, any>,
+  i: string,
+  slug: string
+) {
+  const raw = data["text/html"];
+  if (!raw) return metadata;
+
+  const html: string = Array.isArray(raw) ? raw.join("") : raw;
+  const iframe = html.match(
+    /^\s*<iframe srcdoc="([\s\S]*?)"\s+width="(\d+)"\s+height="(\d+)"/
+  );
+
+  if (iframe) {
+    const [, srcdoc, width, height] = iframe;
+    const doc = decodeHtmlEntities(srcdoc).replace(
+      /(#map_[0-9a-f]+\s*\{[^}]*?)width:\s*[\d.]+px;([^}]*?)height:\s*[\d.]+px;/,
+      "$1width: 100%;$2height: 100%;"
+    );
+
+    const folder = `public/notebooks/${slug}`;
+    const filename = `output_${i}.html`;
+    mkdirSync(path.resolve(process.cwd(), folder), { recursive: true });
+    console.info(`Saving HTML output: ${folder}/${filename}...`);
+    writeFileSync(path.resolve(process.cwd(), folder, filename), doc);
+
+    delete data["text/html"];
+    delete data["text/plain"];
+    data["application/x-iframe"] = `${folder.replace("public", "")}/${filename}`;
+    return { ...metadata, width: Number(width), height: Number(height) };
+  }
+
+  if (html.length <= MAX_INLINE_HTML && html.includes('class="dataframe"')) {
+    data["text/html"] = html.replace(/<style[\s\S]*?<\/style>\s*/g, "").trim();
+    return metadata;
+  }
+
+  if (html.length > MAX_INLINE_HTML) {
+    delete data["text/html"];
+  }
+
+  return metadata;
+}
+
 const mapCellOutput = async (
   output: NotebookOutput,
   i: string,
   slug: string
 ) => {
+  if (
+    output.output_type === "display_data" ||
+    output.output_type === "execute_result"
+  ) {
+    output.metadata = mapHtmlOutput(
+      output.data,
+      output.metadata || {},
+      i,
+      slug
+    );
+  }
+
   if (output.output_type !== "display_data") {
     return output;
   }
@@ -398,7 +495,7 @@ async function convertCellToMDX(cell: NotebookCell, slug: string, nr: number) {
     }
 
     const outputs = await Promise.all(
-      (cell.outputs || []).map(
+      mergeStreams(cell.outputs || []).map(
         async (x, i) => await mapCellOutput(x, `${nr}_${i}`, slug)
       )
     );
@@ -412,6 +509,27 @@ async function convertCellToMDX(cell: NotebookCell, slug: string, nr: number) {
   }
 
   return "";
+}
+
+/**
+ * Jupyter stores every flush of stdout/stderr as its own `stream` output (e.g. one per
+ * `print` in a loop); Jupyter's UI concatenates consecutive ones. Do the same, so they
+ * render as one block instead of a stack of separate outputs.
+ */
+function mergeStreams(outputs: NotebookOutput[]): NotebookOutput[] {
+  return outputs.reduce((acc, output) => {
+    const prev = acc[acc.length - 1];
+    if (
+      output.output_type === "stream" &&
+      prev?.output_type === "stream" &&
+      prev.name === output.name
+    ) {
+      acc[acc.length - 1] = { ...prev, text: [...prev.text, ...output.text] };
+    } else {
+      acc.push(output);
+    }
+    return acc;
+  }, [] as NotebookOutput[]);
 }
 
 // Notebook / cell / output types are shared with the renderer — see src/ts/notebook.ts.

@@ -46,8 +46,15 @@ What it does:
   # ---
   ```
 
-  If that block has no `title:`, **cell 1** (a markdown `# Heading`) is used as the
-  title and spliced in.
+  If that block has no `title:`, the first `# Heading` line of **cell 1** (markdown)
+  is used as the title and spliced in. The rest of that cell (byline, intro) is kept.
+- **Stream outputs:** consecutive stdout/stderr chunks are merged into one output (like
+  Jupyter's UI does), so a loop of `print`s renders as a single text block.
+- **HTML outputs:** folium/branca maps (`<iframe srcdoc=…>`) are written to
+  `public/notebooks/<slug>/output_<cell>_<output>.html` and rendered as a lazy
+  `<iframe>` with an "open full screen" link (fixed map width made fluid). Pandas
+  DataFrame tables are kept and rendered as styled tables. Other HTML > 100 KB is
+  dropped (text/plain fallback stays).
 - **Heading levels** are normalised so the shallowest heading in the notebook
   becomes `#`.
 - **Code cells** are emitted as `<Cell cell={...} />` (source + metadata + outputs,

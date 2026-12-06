@@ -15,6 +15,8 @@ import FileTree from "./FileTree";
 import Collapsed from "@components/Collapsed";
 import Quote from "./Quote";
 import OrderedList from "./OrderedList";
+import UnorderedList from "./UnorderedList";
+import Table from "./Table";
 import FootnoteLabel from "./FootnoteLabel";
 
 export type Frontmatter = {
@@ -83,6 +85,8 @@ const components: MDXRemoteProps["components"] = {
   h4: (props) => <ContentHeading type="mini-heading" {...props} />,
   a: (props) => <ContentLink {...props} />,
   ol: OrderedList,
+  ul: UnorderedList,
+  table: Table,
   code: ({ children, ...props }) => {
     if (!children) {
       return null;

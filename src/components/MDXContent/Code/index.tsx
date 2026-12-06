@@ -72,8 +72,11 @@ const Code = ({
   const fontSize = 12.8;
   const paddingY = 13;
   const lineHeight = 1.5;
+  const paddingBottom = 9; // --scroll-pad + wrapper padding-bottom, see EditorWrapper
   const minHeight =
-    2 * paddingY + fontSize * currentValue.split("\n").length * lineHeight;
+    paddingY +
+    paddingBottom +
+    fontSize * currentValue.split("\n").length * lineHeight;
 
   return (
     <pre {...props}>
@@ -307,13 +310,16 @@ const CopyButton = ({
 const EditorWrapper = styled.div`
   --padding-y: 13px;
   --padding-left: 16px;
+  /* Bottom padding lives mostly *inside* the scroller, so a horizontal scrollbar sits
+     close to the bottom edge instead of floating above a full --padding-y gap. */
+  --scroll-pad: 6px;
 
   color: var(--color-code-mono-1);
   background: var(--color-code-base);
   transition: background ${TRANSITION_DURATION}ms ease 0s,
     color ${TRANSITION_DURATION}ms ease 0s;
 
-  padding: var(--padding-y) 16px var(--padding-y) var(--padding-left);
+  padding: var(--padding-y) 16px 3px var(--padding-left);
   border-radius: 5px;
   font-size: 0.8rem;
   -webkit-text-size-adjust: none;
@@ -328,7 +334,11 @@ const EditorWrapper = styled.div`
     overflow-x: auto;
     font-size: inherit;
     background: none;
-    padding: 0;
+    padding: 0 0 var(--scroll-pad);
+  }
+
+  .cm-scroller {
+    padding-bottom: var(--scroll-pad);
   }
 
   /* CodeMirror mounts before React removes the fallback; never show both. */

@@ -69,7 +69,8 @@ const OutputWrapper = styled.div`
 
   .editor-wrapper {
     --padding-y: 0.5em;
-    padding: 0.5em 0.75em;
+    --scroll-pad: calc(0.5em - 2px);
+    padding: 0.5em 0.75em 2px;
     background: var(--color-muted);
     min-height: unset !important;
   }
@@ -135,6 +136,106 @@ const Text = styled(Code)`
   }
 `;
 
+const FrameWrapper = styled.figure`
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+
+  iframe {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--color-muted);
+    border-radius: 4px;
+    background: var(--color-muted);
+  }
+
+  figcaption {
+    margin-top: 0.25em;
+    font-size: 0.75rem;
+    text-align: right;
+  }
+
+  a {
+    color: var(--color-gray-700);
+  }
+`;
+
+const Frame = ({ src, height }: { src: string; height?: number }) => (
+  <FrameWrapper>
+    <iframe
+      src={src}
+      height={Math.min(height || 400, 500)}
+      loading="lazy"
+      title="Interactive map"
+    />
+    <figcaption>
+      <a href={src} target="_blank" rel="noreferrer">
+        Open full screen ↗
+      </a>
+    </figcaption>
+  </FrameWrapper>
+);
+
+const TableWrapper = styled.div`
+  flex: 0 1 auto; /* shrink-wrap narrow tables; wide ones scroll */
+  min-width: 0;
+  overflow-x: auto;
+  font-family: var(--font-monospace), monospace;
+  font-size: 0.75rem;
+  background: var(--color-muted);
+  border-radius: 4px;
+  padding: 0.5em 0.75em;
+
+  table {
+    border: none;
+    border-collapse: collapse;
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    border: none;
+    padding: 0.25em 0.75em;
+    text-align: right;
+    max-width: 24em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  thead th {
+    border-bottom: 1px solid var(--color-gray-300);
+  }
+
+  tbody th {
+    color: var(--color-gray-700);
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--color-muted-contrast);
+  }
+`;
+
+/** Rich output (map / table) of an execute_result or display_data, if any. */
+const richOutput = (
+  data: ExecuteResultOutput["data"],
+  metadata: Record<string, any> = {}
+) => {
+  if (data["application/x-iframe"]) {
+    return <Frame src={data["application/x-iframe"]} height={metadata.height} />;
+  }
+
+  if (data["text/html"]) {
+    return (
+      <TableWrapper
+        className="notebook-table"
+        dangerouslySetInnerHTML={{ __html: data["text/html"] }}
+      />
+    );
+  }
+
+  return null;
+};
+
 const Outputs = ({ outputs }: { outputs: NotebookOutput[] }) => (
   <OutputsWrapper>
     {outputs.map((x, i) => {
@@ -142,7 +243,11 @@ const Outputs = ({ outputs }: { outputs: NotebookOutput[] }) => (
 
       switch (x.output_type) {
         case "execute_result": {
-          const { data } = x as ExecuteResultOutput;
+          const { data, metadata } = x as ExecuteResultOutput;
+
+          if (data && (Component = richOutput(data, metadata))) {
+            break;
+          }
 
           if (!data || !data["text/plain"]) {
             Component = null;
@@ -158,6 +263,10 @@ const Outputs = ({ outputs }: { outputs: NotebookOutput[] }) => (
         }
         case "display_data": {
           const { data, metadata } = x as DisplayDataOutput;
+
+          if (data && (Component = richOutput(data, metadata))) {
+            break;
+          }
 
           if (!data || !data["image/png"]) {
             Component = null;

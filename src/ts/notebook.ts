@@ -25,6 +25,16 @@ export type NotebookOutputData = {
    * `/images/notebooks/<slug>/...` path (and records the dimensions on `metadata`).
    */
   "image/png"?: string;
+  /**
+   * Pandas DataFrame tables only (convert_notebooks.ts strips their `<style>` block);
+   * other large HTML outputs are dropped at conversion time.
+   */
+  "text/html"?: string;
+  /**
+   * Not a Jupyter mime type: convert_notebooks.ts extracts folium/branca map outputs to
+   * `/notebooks/<slug>/output_*.html` and stores that path here (width/height on `metadata`).
+   */
+  "application/x-iframe"?: string;
   [mimeType: string]: any;
 };
 
