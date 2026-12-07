@@ -14,8 +14,6 @@ const GitHubList = styled(List)`
 `;
 
 const GitHubActivity = ({ events }: { events: GitHubEvent[] }) => {
-  console.log(`events`, events)
-
   const filteredEvents = events
     .filter(({ type }) =>
       ["WatchEvent", "CreateEvent", "PushEvent"].includes(type)

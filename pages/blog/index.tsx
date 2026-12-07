@@ -52,8 +52,8 @@ function Post({
   return (
     <Article>
       <StyledLink href={`/blog/${slug}`}>
+        <Title>{capitalize(title)}</Title>
         <Left>
-          <Title>{capitalize(title)}</Title>
           <SmallDate>{formatDate(date)}</SmallDate>
           <Description>{excerpt}</Description>
           <div
@@ -96,31 +96,43 @@ const Article = styled.article`
 `;
 
 const Left = styled.div`
+  grid-area: body;
   display: flex;
   flex-direction: column;
 `;
 
 const Right = styled.div`
+  grid-area: image;
   display: flex;
   align-items: center;
   justify-content: center;
 `;
 
+// The title spans the full card width so it only wraps when it has to; the
+// image sits beside the date/excerpt below it. The image column keeps a fixed
+// width, so images never shrink to make room for the title.
 const StyledLink = styled(Link)`
   display: grid;
   grid-template-columns: 1fr clamp(100px, 25%, 150px);
-  gap: 32px;
+  grid-template-areas:
+    "title title"
+    "body image";
+  column-gap: 32px;
+  row-gap: 0;
 
   height: 100%;
   width: 100%;
 
   @media ${(p) => p.theme.breakpoints.mdAndSmaller} {
     grid-template-columns: 1fr clamp(100px, 30%, 150px);
-    gap: 16px;
+    column-gap: 16px;
   }
 
   @media ${(p) => p.theme.breakpoints.smAndSmaller} {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "title"
+      "body";
 
     ${Right} {
       display: none;
@@ -137,6 +149,7 @@ const Img = styled(NextImage)`
 `;
 
 const Title = styled.h3`
+  grid-area: title;
   transition: color 350ms ease 0s;
   color: var(--color-text);
 `;
