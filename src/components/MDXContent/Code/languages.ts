@@ -10,6 +10,7 @@ import { fortran as fortranLanguage } from "@codemirror/legacy-modes/mode/fortra
 import { pythonLanguage } from "@codemirror/lang-python";
 import { rustLanguage } from "@codemirror/lang-rust";
 import { pythonHighlighting, jsHighlighting, rustHighlighting } from "./highlighting";
+import { pythonRoles } from "./pythonRoles";
 
 // It works /shrug
 const bash = StreamLanguage.define(bashLanguage) as unknown as LanguageSupport;
@@ -18,7 +19,8 @@ const fortran = StreamLanguage.define(fortranLanguage) as unknown as LanguageSup
 const python = new LanguageSupport(
   pythonLanguage.configure({
     props: [pythonHighlighting],
-  })
+  }),
+  [pythonRoles]
 );
 
 const javascript = new LanguageSupport(

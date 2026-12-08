@@ -12,6 +12,15 @@ import dedent from "dedent";
 
 // Dedent also does something if the input is already dedented, which is not what we want.
 // https://github.com/dmnd/dedent/issues/20
+//
+// Note this ignores the first line on purpose: hand-written MDX like
+//   <Code>
+//     {`first line
+//     second line`}
+//   </Code>
+// has an unindented first line and a JSX-indented rest. The catch is that `def f():\n    body`
+// looks exactly the same, so text that is already exact (notebook cells, markdown fences) should
+// pass `dedent={false}`.
 function customDedent(str: string) {
   const lines = str.split("\n");
 
@@ -38,6 +47,7 @@ const Code = ({
   filename,
   value,
   oldValue,
+  dedent: shouldDedent = true,
   children,
   ...props
 }: PropsWithChildren<
@@ -49,9 +59,12 @@ const Code = ({
     hasCopyButton?: boolean;
     wrapLines?: boolean;
     oldValue?: string;
+    /** Strip JSX indentation (see customDedent). Pass `false` for text that is already exact. */
+    dedent?: boolean;
   } & HTMLAttributes<HTMLPreElement>
 >) => {
-  const currentValue = customDedent(
+  const maybeDedent = (str: string) => (shouldDedent ? customDedent(str) : str);
+  const currentValue = maybeDedent(
     value || stringifyChildren(children).trim()
   );
   // console.log(stringifyChildren(children).trim());
@@ -61,7 +74,7 @@ const Code = ({
   const { ref, view } = useEditor(
     {
       value: currentValue,
-      oldValue: isMergeEditor ? customDedent(oldValue) : undefined,
+      oldValue: isMergeEditor ? maybeDedent(oldValue) : undefined,
     },
     [languages[name], syntaxColors].filter((x) => !!x),
     wrapLines
@@ -401,6 +414,18 @@ const EditorWrapper = styled.div`
 
   .tok-bool {
     color: var(--color-code-hue-5);
+  }
+
+  /* Python roles (see pythonRoles.ts) */
+  .tok-parameter,
+  .tok-keywordArgument {
+    color: var(--color-code-hue-5);
+    font-style: italic;
+  }
+
+  /* Needs the extra specificity + !important to beat CodeWrapper's blanket 450 weight. */
+  .cm-content .cm-line .tok-self {
+    font-weight: 700 !important;
   }
 
   /* New */

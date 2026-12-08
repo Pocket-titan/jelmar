@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { GrReturn } from "react-icons/gr";
 import Code from "../Code";
+import Collapsed from "@components/Collapsed";
 import { BREAKPOINTS } from "@ts/theme";
 import { isBase64 } from "@ts/utils";
 import type {
@@ -34,6 +35,20 @@ const CellWrapper = styled.div<{ $margin: string }>`
 
 const MARGIN_BETWEEN_INPUT_AND_OUTPUT = "0.5em";
 
+/**
+ * A `# fold` cell (tagged by convert_notebooks.ts): the code sits in a <Collapsed>,
+ * the outputs stay visible. The panel takes over the code block's outer margins.
+ */
+const Folded = styled.div`
+  .code-wrapper {
+    margin: 0 !important;
+  }
+
+  & > div {
+    margin: 0.75em 0 ${MARGIN_BETWEEN_INPUT_AND_OUTPUT};
+  }
+`;
+
 const Cell = ({
   cell: { source, metadata, outputs },
 }: {
@@ -47,7 +62,19 @@ const Cell = ({
           : `0.75em 0 ${MARGIN_BETWEEN_INPUT_AND_OUTPUT}`
       }
     >
-      <Code language={(metadata || {}).language}>{source.join("")}</Code>
+      {(metadata?.tags || []).includes("fold") ? (
+        <Folded>
+          <Collapsed info={`Show code (${source.length} lines)`}>
+            <Code language={metadata.language} dedent={false}>
+              {source.join("")}
+            </Code>
+          </Collapsed>
+        </Folded>
+      ) : (
+        <Code language={(metadata || {}).language} dedent={false}>
+          {source.join("")}
+        </Code>
+      )}
       {outputs.length > 0 && <Outputs outputs={outputs} />}
     </CellWrapper>
   );
@@ -215,7 +242,7 @@ const TableWrapper = styled.div`
   }
 `;
 
-/** Rich output (map / table) of an execute_result or display_data, if any. */
+/** Rich output (map / table / image) of an execute_result or display_data, if any. */
 const richOutput = (
   data: ExecuteResultOutput["data"],
   metadata: Record<string, any> = {}
@@ -230,6 +257,21 @@ const richOutput = (
         className="notebook-table"
         dangerouslySetInnerHTML={{ __html: data["text/html"] }}
       />
+    );
+  }
+
+  const mime = (["image/png", "image/gif"] as const).find((m) => data[m]);
+  if (mime) {
+    const src = data[mime]!;
+    return (
+      <ImageWrapper>
+        <Image
+          src={isBase64(src) ? `data:${mime};base64,${src}` : src}
+          width={metadata.width}
+          height={metadata.height}
+          loading="lazy"
+        />
+      </ImageWrapper>
     );
   }
 
@@ -268,25 +310,8 @@ const Outputs = ({ outputs }: { outputs: NotebookOutput[] }) => (
             break;
           }
 
-          if (!data || !data["image/png"]) {
-            Component = null;
-            console.warn("Unsupported display data", data);
-            break;
-          }
-
-          Component = (
-            <ImageWrapper>
-              <Image
-                src={
-                  isBase64(data["image/png"])
-                    ? `data:image/png;base64,${data["image/png"]}`
-                    : (data["image/png"] as string)
-                }
-                width={metadata.width}
-                height={metadata.height}
-              />
-            </ImageWrapper>
-          );
+          Component = null;
+          console.warn("Unsupported display data", data);
           break;
         }
         case "stream": {

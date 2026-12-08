@@ -1,0 +1,406 @@
+---
+title: Gravity inversion of Mars
+date: 2023-07-23
+image: cell_output_12_0.png
+excerpt: What holds up the giant volcanoes of Mars? We model the Martian crust using the gravity field measured by orbiting spacecraft.
+---
+
+Mars is home to the largest volcanoes in the solar system: Olympus Mons stands more than 20 km above its surroundings (for reference, Mount Everest is "only" around 8.8 km tall), and the Tharsis rise it sits on is a bulge the size of a continent. So what holds all of that up? Is there a deep root of light crustal rock underneath, like the submerged part of an iceberg? Is it carried by a thick, stiff outer shell? Or is the rock itself simply denser?
+
+Sadly, we can't drill on Mars, and for most of the space age we had no seismometer there either: our "in-situ observations" are limited and mostly limited to the surface. What we do have are the spacecraft orbiting it. Tiny wobbles in their orbits map the planet's **gravity field**, and gravity depends on how mass is distributed *inside* the planet. Combine that with the shape of the surface, measured by laser altimetry, and we can use these measurements as *constraints* on models of the crust and mantle.
+
+In this post we will build a series of crustal models of Mars, starting simple and progressively getting more complex:
+
+1. a **Bouguer inversion**, which finds the crust–mantle boundary (the "Moho") that explains the gravity field
+2. [**Airy isostasy**](https://en.wikipedia.org/wiki/Isostasy#Airy), in which every mountain floats on its own crustal root
+3. **flexure**, in which the lithosphere is an elastic plate that bends under the weight of the topography, giving an estimate of how thick and stiff that plate is
+4. a **lateral density inversion**, which maps where the crust is denser or lighter than average
+
+Finally, we compare the models with the seismic measurements of the crust made by NASA's InSight lander.
+
+<Cell cell={{"cell_type":"code","execution_count":2,"id":"17530f55","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:29:25.318829Z","iopub.status.busy":"2026-12-08T11:29:25.318772Z","iopub.status.idle":"2026-12-08T11:29:26.521343Z","shell.execute_reply":"2026-12-08T11:29:26.520976Z"},"language":"python","tags":["fold"]},"outputs":[],"source":["import matplotlib.pyplot as plt\n","import numpy as np\n","import pandas as pd\n","import pyshtools as pysh\n","import seaborn as sns\n","from mars_gravity import plotting\n","from mars_gravity.gsh import Layer, Model\n","from mars_gravity.plotting import plot_map, plot_maps\n","from mars_gravity.sh import (\n","    degree_variance,\n","    grid_to_sh,\n","    pysh_to_gsha,\n","    radial_gravity,\n","    scale_degrees,\n","    sh_to_grid,\n","    zero_coeffs,\n",")\n","from scipy.optimize import minimize_scalar\n","\n","plotting.style()\n","\n","# Mars\n","R = 3389.5e3  # mean radius [m]\n","G = 6.6743e-11  # gravitational constant [m³/kg/s²]\n","g0 = 3.72  # surface gravity [m/s²]\n","LMAX = 90  # maximum spherical harmonic degree (see below)\n","\n","# Crust and mantle\n","rho_c = 2900  # crustal density [kg/m³]\n","rho_m = 3500  # mantle density [kg/m³]\n","D = 50e3  # reference crustal thickness [m]\n","E = 100e9  # Young's modulus [Pa]\n","nu = 0.25  # Poisson's ratio\n","\n","# The InSight lander\n","INSIGHT = (4.502, 135.623)  # latitude, longitude [°N, °E]\n","\n","\n","def rms(x):\n","    return np.sqrt(np.mean(x**2))"]}}/>
+
+# The lay of the land
+
+Before we model anything, let's look at what we have to work with: the data, and what "gravity" and "height" actually mean on a planet.
+
+## Datasets
+
+We're not just going to be guessing blindly: instead, we'll constrain our models using a handful of parameters, none of which is known precisely. Where possible, the values below are consistent with the studies that followed NASA's InSight mission (2018–2022), the most direct look inside Mars we have:
+
+| Parameter                       | Value      | Source                                                                                  |
+| ------------------------------- | ---------- | --------------------------------------------------------------------------------------- |
+| Crustal density $\rho_c$        | 2900 kg/m³ | A common choice; within the post-InSight upper bound of 2850–3100 kg/m³[^wieczorek2022] |
+| Mantle density $\rho_m$         | 3500 kg/m³ | A typical value for the Martian upper mantle                                            |
+| Reference crustal thickness $D$ | 50 km      | Wieczorek et al.:[^wieczorek2022] a global mean of 30–72 km                             |
+
+The crustal density is especially uncertain: some gravity studies argue for a bulk density as low as about 2600 kg/m³, while Wieczorek et al.[^wieczorek2022] find that it can't be much higher than about 3000 kg/m³. We'll look at how the density affects the results. The reference thickness $D$ is where the Moho would be on a planet without any topography, which in practice makes it the global mean thickness of the crust. The seismic data at the end give an independent check on it.
+
+The two main datasets that we will be using are:
+
+* **Gravity:** the GMM-3 gravity model, built from radio tracking of Mars Global Surveyor, Mars Odyssey and the Mars Reconnaissance Orbiter. It comes as a set of spherical harmonic coefficients up to degree 120 (more on what that means below).
+* **Topography:** the shape of Mars measured by the Mars Orbiter Laser Altimeter (MOLA), as a spherical harmonic model up to degree 719.
+
+Both are downloaded through [pyshtools](https://shtools.github.io/SHTOOLS/).
+
+[^wieczorek2022]: Wieczorek et al., 2022, *"InSight constraints on the global character of the Martian crust"*, *Journal of Geophysical Research: Planets* 127, e2022JE007298. [doi:10.1029/2022JE007298](https://doi.org/10.1029/2022JE007298).
+
+<Cell cell={{"cell_type":"code","execution_count":3,"id":"88a9a1c6","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:29:26.522828Z","iopub.status.busy":"2026-12-08T11:29:26.522708Z","iopub.status.idle":"2026-12-08T11:29:26.555818Z","shell.execute_reply":"2026-12-08T11:29:26.555485Z"},"language":"python"},"outputs":[],"source":["gravity = pysh.datasets.Mars.GMM3(lmax=LMAX)  # gravity field, truncated at degree 90 (see below)\n","GM = gravity.gm\n","shape = pysh.datasets.Mars.MOLA_shape(lmax=719)  # radius of the surface [m]"]}}/>
+
+## What is gravity?
+
+Everything with mass pulls on everything else. The pull of each little piece of a planet grows with its mass and falls off with the square of the distance (Newton's law of gravitation), and the planet's gravity is the sum of the pulls of all of those pieces. So gravity carries information about how mass is distributed *inside* the planet: a body of dense rock under the surface pulls a bit harder on everything above it than light rock would.
+
+Mars pulls with about 3.72 m/s² at its surface (about 38% of Earth's gravity), but not equally hard everywhere. The differences are tiny, so they're measured in milligal: 1 mGal = 10⁻⁵ m/s². Mars's surface gravity is about 372,000 mGal, and the variations we care about are a few hundred mGal.
+
+We measure those variations from orbit. A spacecraft flying towards a mass excess gets pulled forward ever so slightly, and is held back again once it has passed. Its radio signal to Earth is Doppler shifted by these changes in velocity, which can be measured to a fraction of a millimetre per second. Years of tracking several orbiters, at different altitudes and inclinations, add up to a map of the gravity field of the whole planet.
+
+That map isn't stored as an image, but as a list of numbers: **spherical harmonic coefficients**. Spherical harmonics are the spherical version of a Fourier series. Any smooth field on a sphere, like gravity or topography, can be written as a sum of fixed patterns of highs and lows:
+
+$$
+f(\theta, \lambda) = \sum_{l=0}^{l_{max}} \sum_{m=0}^{l} \bar P_{lm}(\cos\theta)\left[C_{lm}\cos m\lambda + S_{lm}\sin m\lambda\right],
+$$
+
+with $\theta$ the colatitude, $\lambda$ the longitude and $\bar P_{lm}$ the normalised associated Legendre functions. The coefficients $C_{lm}$ and $S_{lm}$ say how much of each pattern is present. The **degree** $l$ sets the spatial scale: a harmonic of degree $l$ has a wavelength of roughly
+
+$$
+\lambda_l \approx \frac{2\pi R}{l}.
+$$
+
+Degree 0 is a constant (for gravity, it's the total mass of the planet), degree 1 describes an offset of the centre of mass, and degree 2 contains, among other things, the flattening caused by the planet's rotation. Degree 90 corresponds to features of about 240 km. Working in spherical harmonics is convenient for us, because a lot of the physics is simple per degree: as we'll see, a signal from deep below the surface gets weaker degree by degree, and smoothing a field just means damping its high-degree coefficients.
+
+A handy summary of how much signal sits at each scale is the **degree variance**:
+
+$$
+\sigma_l^2 = \sum_{m=0}^{l}\left(C_{lm}^2 + S_{lm}^2\right).
+$$
+
+GMM-3 goes up to degree 120, but not all of those coefficients are equally trustworthy. The short-wavelength coefficients are poorly determined: the orbits only sense them weakly, so the solution leans on a smoothness constraint (Kaula's rule). Comparing the degree variance of the coefficients with that of their formal errors shows where the data run out:
+
+<Cell cell={{"cell_type":"code","execution_count":4,"id":"ff525355","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:29:26.556991Z","iopub.status.busy":"2026-12-08T11:29:26.556936Z","iopub.status.idle":"2026-12-08T11:29:26.572473Z","shell.execute_reply":"2026-12-08T11:29:26.572162Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["error / signal at degree 90:  29%\n","error / signal at degree 100: 100%\n","wavelength at degree 90: 237 km\n"]}],"source":["gmm3 = pysh.datasets.Mars.GMM3()  # the full model, up to degree 120\n","signal = (gmm3.coeffs**2).sum(axis=(0, 2))\n","error = (gmm3.errors**2).sum(axis=(0, 2))\n","\n","print(f\"error / signal at degree 90:  {error[90] / signal[90]:.0%}\")\n","print(f\"error / signal at degree 100: {error[100] / signal[100]:.0%}\")\n","print(f\"wavelength at degree 90: {2 * np.pi * R / 90 / 1e3:.0f} km\")"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":5,"id":"5ee880b2","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:29:26.573418Z","iopub.status.busy":"2026-12-08T11:29:26.573372Z","iopub.status.idle":"2026-12-08T11:29:26.737647Z","shell.execute_reply":"2026-12-08T11:29:26.737312Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_6_0.png","text/plain":["<Figure size 770x440 with 1 Axes>"]},"metadata":{"height":431,"width":693},"output_type":"display_data"}],"source":["l = np.arange(2, gmm3.lmax + 1)\n","fig, ax = plt.subplots(figsize=(7, 4))\n","sns.lineplot(x=l, y=signal[2:], lw=2, label=\"GMM-3 coefficients\", ax=ax)\n","sns.lineplot(x=l, y=error[2:], lw=2, label=\"GMM-3 formal errors\", ax=ax)\n","ax.axvline(LMAX, color=\"k\", ls=\"--\", lw=1)\n","ax.text(LMAX + 1, signal[2] / 3, \"$l_{max}$ = 90\", fontsize=9)\n","ax.set(\n","    yscale=\"log\",\n","    xlabel=\"Spherical harmonic degree $l$\",\n","    ylabel=\"Degree variance $\\\\sigma_l^2$\",\n","    title=\"How far can we trust GMM-3?\",\n",")\n","plt.show()"]}}/>
+
+At degree 90 the error power is already about a third of the signal, and around degree 100 they are equal. That's why we'll pick `LMAX = 90`, which limits the resolution of every model in this post to roughly 240 km.
+
+## What is "height"?
+
+On a planet, "height" can mean several things, depending on which surface you measure from. This diagram (drawn for Earth, but Mars works the same way) shows the four surfaces involved:
+
+<Image src="/images/notebooks/gravity_inversion_of_mars/geoid_diagram.jpg" alt="The rock surface, the geoid and the reference ellipsoid" width={1600} height={932} />
+*Image: © Encyclopædia Britannica, Inc.*
+
+* **The reference ellipsoid** (blue) is a purely mathematical shape: a sphere flattened at the poles by the planet's rotation. For Mars it has an equatorial radius of 3395.4 km and a flattening of 1/191. It's smooth, and it knows nothing about mountains or gravity.
+* **The geoid** (red), called the **areoid** on Mars (after Ares, the Greek Mars), is the surface on which the gravitational plus rotational potential is constant. If Mars were covered by a global ocean at rest, the surface of that ocean would follow the areoid. Gravity points straight through it everywhere, so "uphill" and "downhill", and the direction in which water flows, are defined relative to the areoid. It's the Martian sea level.
+* **The surface** (green) is the actual rock and dust that we know and love, mostly from Curiosity's selfie pictures.
+* The **topography** is the height of the surface above the areoid. That's the number on a map of Mars, and it's the one we'll use.
+
+The areoid isn't smooth like the ellipsoid. Where there's extra mass below the surface, it pulls the equipotential surface outward and the areoid bulges up; where mass is missing, it dips. The distance between the two is the **areoid height** ("geoid height" in the diagram). It's also why a plumb line, which hangs perpendicular to the areoid, doesn't point exactly towards the centre of the ellipsoid: the **deflection of the vertical**.
+
+Different instruments measure different heights:
+
+* **Laser altimetry**, such as the Mars Orbiter Laser Altimeter (MOLA), times a laser pulse from the spacecraft to the ground and back. The spacecraft's orbit is known from radio tracking, relative to the planet's centre of mass, so each pulse gives the *distance from the centre of Mars to the surface*. That's a geometric measurement: it gives the shape of the surface, not the topography.
+* **Radio tracking** of orbiting spacecraft gives the gravity field, and from that the areoid.
+
+So the topography of Mars combines two missions' worth of measurements: the surface radius from MOLA minus the radius of the areoid from the gravity field. Let's compute both, and look at the areoid relative to the ellipsoid:
+
+<Cell cell={{"cell_type":"code","execution_count":6,"id":"b621a299","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:29:26.738793Z","iopub.status.busy":"2026-12-08T11:29:26.738733Z","iopub.status.idle":"2026-12-08T11:29:27.114256Z","shell.execute_reply":"2026-12-08T11:29:27.113768Z"},"language":"python"},"outputs":[],"source":["u0 = pysh.constants.Mars.u0.value  # potential on the areoid [m²/s²]\n","\n","# Areoid height: the areoid relative to the reference ellipsoid\n","ellipsoid = dict(a=pysh.constants.Mars.a.value, f=pysh.constants.Mars.f.value)\n","areoid_height = gravity.geoid(potref=u0, **ellipsoid, extend=False).geoid\n","\n","# Topography: the radius of the surface minus the radius of the areoid\n","areoid = gravity.geoid(potref=u0, lmax=719, extend=False)\n","topo_hires = shape.expand(grid=\"DH2\", extend=False) - areoid.a - areoid.geoid"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":7,"id":"cba9882c","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:29:27.115449Z","iopub.status.busy":"2026-12-08T11:29:27.115388Z","iopub.status.idle":"2026-12-08T11:30:58.029368Z","shell.execute_reply":"2026-12-08T11:30:58.028973Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/gif":"/images/notebooks/gravity_inversion_of_mars/cell_output_10_0.gif","text/plain":["<IPython.core.display.Image object>"]},"execution_count":7,"metadata":{"height":400,"width":720},"output_type":"execute_result"}],"source":["from IPython.display import Image\n","\n","globes = [\n","    dict(\n","        field=topo_hires.data / 1e3,\n","        lat=topo_hires.lats(),\n","        lon=topo_hires.lons(),\n","        cmap=plotting.topo_cmap,\n","        vlim=(-8, 21),\n","        exaggeration=15,\n","        title=\"Surface (topography scale=1:15)\",\n","        label=\"Height above the areoid [km]\",\n","    ),\n","    dict(\n","        field=areoid_height.data / 1e3,\n","        lat=areoid_height.lats(),\n","        lon=areoid_height.lons(),\n","        cmap=plotting.gravity_cmap,\n","        vlim=(-2, 2),\n","        exaggeration=300,\n","        title=\"Areoid (scale=1:300)\",\n","        label=\"Height above the ellipsoid [km]\",\n","    ),\n","]\n","plotting.spinning_globes(globes, \"images/areoid.gif\", fps=30, nframes=120)\n","Image(filename=\"images/areoid.gif\")"]}}/>
+
+On the left is the surface of Mars, on the right the areoid, both with their relief strongly exaggerated (the areoid much more so: it varies by only −0.7 to +1.8 km, against about 30 km for the topography).
+
+Tharsis dominates both. The areoid is lifted by up to 1.8 km over Olympus Mons and the Tharsis Montes, a sign of an enormous excess of mass. On the opposite side of the planet, the areoid is raised over a broad region from Arabia Terra to Utopia and Hellas, and in between it sags in a ring of lows around Tharsis. This pattern is largely Tharsis's doing too: a load that big deforms the whole planet.[^phillips2001]
+
+The differences are just as interesting as the similarities. Hellas, the deepest hole on Mars, leaves no dip in the areoid at all, and the 5 km step between the southern highlands and the northern lowlands is barely visible. A hole of missing rock that big should show up as missing mass, unless something below makes up for it. Keep this in mind, because the question of how Mars's topography is supported comes back throughout this post.
+
+Here is the topography as a map, which we'll use as a reference for the rest of the post:
+
+[^phillips2001]: Phillips et al., 2001, *"Ancient geodynamics and global-scale hydrology on Mars"*, Science 291, 2587–2591.
+
+<Cell cell={{"cell_type":"code","execution_count":8,"id":"2e347019","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:30:58.046278Z","iopub.status.busy":"2026-12-08T11:30:58.046177Z","iopub.status.idle":"2026-12-08T11:30:58.238321Z","shell.execute_reply":"2026-12-08T11:30:58.237989Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_12_0.png","text/plain":["<Figure size 1100x550 with 2 Axes>"]},"metadata":{"height":477,"width":970},"output_type":"display_data"}],"source":["fig, ax = plt.subplots(figsize=(10, 5))\n","plot_map(\n","    topo_hires.data / 1e3,\n","    topo_hires.lats(),\n","    topo_hires.lons(),\n","    ax=ax,\n","    title=\"Topography of Mars\",\n","    cmap=plotting.topo_cmap,\n","    vlim=(-8, 21),\n","    label=\"Height above the areoid [km]\",\n","    features=True,\n","    lander=INSIGHT,\n",")\n","plt.show()"]}}/>
+
+A few features on this map will keep coming back:
+
+* The **dichotomy**: the southern highlands sit roughly 5 km (!) higher than the smooth northern lowlands.
+* **Tharsis**, the huge volcanic rise on the left, with Olympus Mons, the three Tharsis Montes and Alba Mons on top and the Valles Marineris canyon system cutting into its eastern flank.
+* **Elysium**, a second, smaller volcanic province in the northern lowlands.
+* The giant impact basins **Hellas** (the deepest point on Mars, about 7 km below the areoid), **Argyre**, **Isidis** and **Utopia**. Utopia is barely visible in the topography because it was filled in long ago.
+
+For reference, in The Martian, Mark Watney's habitat is in Acidalia Planitia, just north of the dichotomy at around (30°N, 30°W) - in the end he has to climb the 5 km step to the highlands to reach the Ares 4 landing site.
+
+# Forward and inverse models
+
+Our goal will be to *model* the interior of Mars: we want to find some kind of crust and mantle composition that leads to the gravity field we observe. There's two "directions" that we can take:
+
+A **forward model** goes from cause to effect: given an interior (layers, their shapes and their densities), it computes the gravity that interior would produce. That's pure physics, Newton's law of gravitation integrated over the whole planet, and it has exactly one answer. You build your own planet, but it might not be the Mars you're looking for.
+
+An **inverse model** goes the other way: given the observed gravity, it finds **an** *interior that would produce the observations we see*. That's what we actually want to know, but it's much harder, for two reasons:
+
+* **The answer isn't unique.** Infinitely many interiors can produce exactly the same gravity field: a thin, dense layer and a thick, light one can pull equally hard. To get a single answer, we have to add assumptions, such as "the crust has the same density everywhere". Or you can constrain the answer by using other observations (such as seismic measurements, geological measurements), but this is hard to do on Mars since, well, it's another planet, and we're not there.
+* **It's unstable.** Gravity signals blur with distance, so tiny wiggles in the data can correspond to huge wiggles at depth. We'll see this first-hand in the Bouguer inversion.
+
+In practice, inversions are built on top of forward models: guess an interior, compute its gravity with the forward model, compare with the observations, adjust the guess, and repeat. These are the models in this post:
+
+| Model                     | Type                               | What goes in                            | What comes out                        |
+| ------------------------- | ---------------------------------- | --------------------------------------- | ------------------------------------- |
+| Bouguer inversion         | inverse                            | gravity, plus a uniform crustal density | Moho depth                            |
+| Airy isostasy             | forward: a physical hypothesis     | topography                              | Moho depth, and its predicted gravity |
+| Flexure                   | forward, with one fitted parameter | topography, elastic thickness           | Moho depth, and its predicted gravity |
+| Lateral density inversion | inverse                            | gravity, plus the Moho from flexure     | crustal density                       |
+
+All of them use the same building block: a forward model that turns a layered interior into gravity. Ours is called GSH.
+
+## The forward model: GSH
+
+We use Global Spherical Harmonics (GSH), a MATLAB toolbox written by Bart Root at TU Delft[^gsh] - I've ported it to Python here because I absolutely detest MATLAB :) GSH describes the interior as a stack of layers and computes the gravity of that stack, as spherical harmonic coefficients.
+
+In GSH, a layer has an upper and a lower boundary, $U(\theta, \lambda)$ and $L(\theta, \lambda)$, measured as heights relative to a reference radius $R$, and a density $\rho(\theta, \lambda)$ that may vary laterally. Integrating the layer's mass over radius gives a series for the potential coefficients:
+
+$$
+C_{lm} = \frac{3}{\bar\rho\,(2l+1)} \sum_{k=1}^{k_{max}} \frac{1}{R^k}\,\frac{1}{l+3}\binom{l+3}{k}\;\mathrm{SHA}\!\left\{\rho\,\left(U^k - L^k\right)\right\}_{lm},
+$$
+
+where $\bar\rho$ is the mean density of Mars and $\mathrm{SHA}\{\cdot\}$ is a spherical harmonic analysis of a gridded field. In practice the series can be cut off after a handful of terms (we use 8).
+
+Our crust is a stack of three layers:
+
+* the **topography**, from the surface down to the reference sphere;
+* **lateral density variations** in the crust, if any, down to depth $D$;
+* the **Moho relief**: between depth $D$ and the actual Moho, crust replaces mantle, so this layer has density $\rho_c - \rho_m$.
+
+The uniform parts of the planet (a crust $D$ thick, the mantle and the core) only change $C_{00}$, which we remove anyway. GSH works on a grid of 1° × 1° cells; I've set that up off-screen, with the topography (up to degree 90) on it as `topo`. The forward model of our crust then becomes this function:
+
+[^gsh]: Root et al., 2016, *"On a spectral method for forward gravity field modelling"*, Journal of Geodynamics 97, 22–30. Benchmarked against other forward codes in Root et al., 2022, *"Benchmark forward gravity schemes: the gravity field of a realistic lithosphere model WINTERC-G"*, Solid Earth 13, 849–873.
+
+<Cell cell={{"cell_type":"code","execution_count":10,"id":"2bd701e6","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:30:58.329850Z","iopub.status.busy":"2026-12-08T11:30:58.329788Z","iopub.status.idle":"2026-12-08T11:30:58.331754Z","shell.execute_reply":"2026-12-08T11:30:58.331473Z"},"language":"python"},"outputs":[],"source":["def forward(moho, rho_crust=rho_c, D=D):\n","    # Radial gravity [mGal] and potential coefficients of a crust on top of a mantle\n","    #   moho:      Moho depth below the reference sphere [m], positive down\n","    #   rho_crust: crustal density [kg/m³], a number or a grid\n","    #   D:         the flat level that the Moho relief is measured from [m]\n","    rho_crust = rho_crust * np.ones_like(topo)\n","    flat = np.ones_like(topo)\n","    layers = [\n","        Layer(topo, rho_crust),  # topography\n","        Layer(0 * flat, rho_crust - rho_crust.mean()),  # lateral density variations\n","        Layer(-D * flat, rho_crust - rho_m),  # Moho relief\n","        Layer(-moho),  # (bottom of the Moho layer)\n","    ]\n","    V = Model(\"Mars\", layers, nmax=LMAX, GM=GM, Re=R).SH_analysis(max_bin=8)\n","    V = zero_coeffs(V, [(0, 0), (1, 0), (1, 1), (2, 0)])\n","    return radial_gravity(V, lat, lon, R, GM), V"]}}/>
+
+To compare a model with the observations, we need a common baseline. Gravity variations are expressed as a [**gravity anomaly**](https://en.wikipedia.org/wiki/Gravity_anomaly): the difference between the gravity we observe and the gravity we'd *expect* from a simple reference planet. A positive anomaly means there's more pull than expected, so there must be extra mass. A negative anomaly means gravity is "missing": there's less mass than expected. What you call the anomaly depends on what you put in the reference.
+
+Our first reference is a featureless Mars: a point mass that is flattened by its rotation. In spherical harmonics, that's just two coefficients: the degree-0 term $C_{00}$ and the flattening term $C_{20}$. We set both to zero in the observed field, along with the degree-1 terms (which are zero anyway when the origin is at the centre of mass). The `forward` function does the same to its own output, so models and observations are always compared like for like. What's left, evaluated on a sphere with Mars's mean radius $R$, is the **free-air anomaly**. In a sense, every model in this post is a better reference planet, and its *residual*, the anomaly left after subtracting the model's gravity, is the part the model can't explain. A residual of 0 means the model is perfect (good luck with that).
+
+<Cell cell={{"cell_type":"code","execution_count":11,"id":"62ea113f","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:30:58.332665Z","iopub.status.busy":"2026-12-08T11:30:58.332616Z","iopub.status.idle":"2026-12-08T11:30:58.469102Z","shell.execute_reply":"2026-12-08T11:30:58.468735Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_19_0.png","text/plain":["<Figure size 1100x550 with 2 Axes>"]},"metadata":{"height":477,"width":988},"output_type":"display_data"}],"source":["V_obs = pysh_to_gsha(gravity.change_ref(r0=R).coeffs)  # potential coefficients at radius R\n","V_obs = zero_coeffs(V_obs, [(0, 0), (1, 0), (1, 1), (2, 0)])  # remove C00, degree 1 and C20\n","g_obs = radial_gravity(V_obs, lat, lon, R, GM)  # [mGal]\n","\n","fig, ax = plt.subplots(figsize=(10, 5))\n","plot_map(\n","    g_obs,\n","    lat,\n","    lon,\n","    ax=ax,\n","    title=\"Free-air gravity anomaly\",\n","    cmap=plotting.disturbance_cmap,\n","    vlim=plotting.DISTURBANCE_LIMITS,\n","    features=True,\n",")\n","plt.show()"]}}/>
+
+The free-air anomaly looks a lot like the topography: mountains are extra mass, so they pull harder. Tharsis and Olympus Mons stand out at over +600 mGal, and Valles Marineris is a sharp negative trough. Many smaller features have almost no signal, which already suggests that their extra mass is balanced by a mass deficit somewhere below. Explaining *why* requires a model of the interior.
+
+Let's use the forward model for the first time, on the simplest interior we can think of: a uniform crust with a flat Moho. The only thing that produces gravity in this model is the topography itself:
+
+<Cell cell={{"cell_type":"code","execution_count":12,"id":"c50605e3","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:30:58.470207Z","iopub.status.busy":"2026-12-08T11:30:58.470151Z","iopub.status.idle":"2026-12-08T11:30:58.795643Z","shell.execute_reply":"2026-12-08T11:30:58.795334Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["gravity of the topography: RMS = 255 mGal\n"]}],"source":["g_topo, _ = forward(moho=np.full_like(topo, D))\n","print(f\"gravity of the topography: RMS = {rms(g_topo):.0f} mGal\")"]}}/>
+
+# Model 1: Bouguer inversion
+
+Our first forward model gave us something useful: the gravity of the topography itself, assuming it's made of crustal rock. Subtracting that from the free-air anomaly leaves the gravity of everything *below* the surface: the part that a featureless planet with mountains on top can't explain. This is the [*Bouguer anomaly*](https://en.wikipedia.org/wiki/Bouguer_anomaly):
+
+<Cell cell={{"cell_type":"code","execution_count":13,"id":"b125777d","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:30:58.796764Z","iopub.status.busy":"2026-12-08T11:30:58.796711Z","iopub.status.idle":"2026-12-08T11:30:58.855212Z","shell.execute_reply":"2026-12-08T11:30:58.854926Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_23_0.png","text/plain":["<Figure size 1100x550 with 2 Axes>"]},"metadata":{"height":477,"width":988},"output_type":"display_data"}],"source":["g_bouguer = g_obs - g_topo\n","\n","fig, ax = plt.subplots(figsize=(10, 5))\n","plot_map(\n","    g_bouguer,\n","    lat,\n","    lon,\n","    ax=ax,\n","    title=\"Bouguer anomaly\",\n","    cmap=plotting.gravity_cmap,\n","    vlim=(-700, 700),\n","    features=True,\n",")\n","plt.show()"]}}/>
+
+This map is much smoother than the free-air anomaly, because its sources lie deeper. The Bouguer anomaly is strongly **negative** under the southern highlands and Tharsis, and **positive** under the northern lowlands and the big impact basins.
+
+Negative means mass is missing below the surface. The straightforward explanation is a thick crust: light crustal rock sits where we would otherwise expect denser mantle. Under the basins it's the other way round: the crust is thin and the mantle comes close to the surface.
+
+The **Bouguer inversion** is our first inverse model: it turns this anomaly into a map of the Moho. To make the answer unique, it assumes the crust has the same density everywhere, so all of the signal must come from the Moho moving up and down. It then finds that Moho by running the forward model over and over:
+
+1. Start with a flat Moho at depth $D$.
+2. Compute the gravity of the model with GSH, including all the non-linear terms.
+3. Convert the residual (observed minus modelled gravity) into a Moho correction. The simplest version treats every grid cell as an infinite slab: a slab of thickness $\Delta h$ and density contrast $\Delta\rho = \rho_m - \rho_c$ produces $\Delta g = 2\pi G\,\Delta\rho\,\Delta h$.
+4. Repeat until the residual stops improving.
+
+<Cell cell={{"cell_type":"code","execution_count":14,"id":"ae231802","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:30:58.856354Z","iopub.status.busy":"2026-12-08T11:30:58.856300Z","iopub.status.idle":"2026-12-08T11:31:00.619964Z","shell.execute_reply":"2026-12-08T11:31:00.619532Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["iteration  0: RMS residual = 186.00 mGal\n","iteration  1: RMS residual =  25.92 mGal\n","iteration  2: RMS residual =  11.77 mGal\n","iteration  3: RMS residual =   7.17 mGal\n","iteration  4: RMS residual =   4.78 mGal\n","iteration  5: RMS residual =   3.33 mGal\n","iteration  6: RMS residual =   2.38 mGal\n","iteration  7: RMS residual =   1.72 mGal\n","iteration  8: RMS residual =   1.27 mGal\n","iteration  9: RMS residual =   0.94 mGal\n","iteration 10: RMS residual =   0.70 mGal\n","iteration 11: RMS residual =   0.53 mGal\n","iteration 12: RMS residual =   0.40 mGal\n","iteration 13: RMS residual =   0.30 mGal\n","crustal thickness: 7 to 96 km\n"]}],"source":["relief = np.zeros_like(topo)  # Moho relief [m], positive = shallower than D\n","previous = np.inf\n","\n","for i in range(30):\n","    g_model, _ = forward(moho=D - relief)\n","    residual = g_obs - g_model\n","    print(f\"iteration {i:2d}: RMS residual = {rms(residual):6.2f} mGal\")\n","    if previous - rms(residual) < 0.1:\n","        break\n","    previous = rms(residual)\n","    relief += residual * 1e-5 / (2 * np.pi * G * (rho_m - rho_c))  # mGal -> m/s² -> slab thickness\n","\n","moho_unfiltered, residual_unfiltered = D - relief, residual\n","T_unfiltered = (topo + moho_unfiltered) / 1e3  # crustal thickness [km]\n","print(f\"crustal thickness: {T_unfiltered.min():.0f} to {T_unfiltered.max():.0f} km\")"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":15,"id":"5dc1736b","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:00.621073Z","iopub.status.busy":"2026-12-08T11:31:00.621019Z","iopub.status.idle":"2026-12-08T11:31:00.801966Z","shell.execute_reply":"2026-12-08T11:31:00.801476Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_26_0.png","text/plain":["<Figure size 1364x341 with 4 Axes>"]},"metadata":{"height":332,"width":1376},"output_type":"display_data"}],"source":["plot_maps(\n","    [\n","        dict(\n","            field=T_unfiltered,\n","            title=\"Crustal thickness (unfiltered)\",\n","            cmap=plotting.thickness_cmap,\n","            vlim=(0, 100),\n","            label=\"km\",\n","        ),\n","        dict(\n","            field=residual_unfiltered,\n","            title=\"Residual gravity\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-3, 3),\n","        ),\n","    ],\n","    lat,\n","    lon,\n",")\n","plt.show()"]}}/>
+
+That converges quickly, and the residual is tiny: 0.3 mGal RMS. The crustal thickness map shows the expected large-scale pattern. The crust is thick under the southern highlands and Tharsis, thinner under the northern lowlands, and very thin under the impact basins, with less than 10 km left beneath the floor of Hellas.
+
+Look closer, though, and the map is covered in short-wavelength texture, a kind of orange peel. There are rings around the volcanoes and streaks near the poles (the streaks are short-wavelength wiggles stretched out by the map projection). The residual has the same ringing pattern. Unfortunately a near-perfect fit is not the same as a good model: this inversion has pushed *every* bit of the signal into the Moho, including signal that the Moho cannot possibly produce.
+
+## Why it rings: downward continuation
+
+The gravity is measured (effectively) at the surface, while the Moho lies about 50 km deeper. A thin layer of mass at the Moho with relief $h_{lm}$ produces a surface gravity signal of
+
+$$
+g_{lm} = 4\pi G\,\Delta\rho\,\frac{l+1}{2l+1}\left(\frac{R-D}{R}\right)^{l+2} h_{lm}.
+$$
+
+Long wavelengths pass almost undamped, short ones are suppressed. To go from gravity back to Moho relief, the inversion has to *undo* that damping and amplify degree $l$ by $(R/(R-D))^{l+2}$. This is called **downward continuation**, and it is notoriously unstable: any short-wavelength signal that does *not* come from the Moho (dense volcanic rock, errors in the gravity model, the imperfect topography correction) gets amplified and shows up as spurious Moho relief.
+
+The standard remedy is a low-pass filter. We use the minimum-curvature filter of Wieczorek & Phillips,[^wieczorek1998] which leaves the long wavelengths untouched and tapers off the amplification at short ones. It equals 0.5 at a chosen degree, here $l = 50$:
+
+[^wieczorek1998]: Wieczorek & Phillips, 1998, *"Potential anomalies on a sphere: Applications to the thickness of the lunar crust"*, Journal of Geophysical Research 103 (E1), 1715–1724.
+
+<Cell cell={{"cell_type":"code","execution_count":16,"id":"8e85fa9d","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:00.803673Z","iopub.status.busy":"2026-12-08T11:31:00.803591Z","iopub.status.idle":"2026-12-08T11:31:00.881829Z","shell.execute_reply":"2026-12-08T11:31:00.881490Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_28_0.png","text/plain":["<Figure size 770x440 with 1 Axes>"]},"metadata":{"height":431,"width":672},"output_type":"display_data"}],"source":["l = np.arange(LMAX + 1)\n","amplification = (R / (R - D)) ** (l + 2)\n","w = pysh.gravmag.DownContFilterMC(l, 50, R, R - D)\n","\n","fig, ax = plt.subplots(figsize=(7, 4))\n","sns.lineplot(x=l, y=amplification, lw=2, label=\"downward continuation $(R/(R-D))^{l+2}$\", ax=ax)\n","sns.lineplot(x=l, y=w, lw=2, label=\"minimum-curvature filter $w_l$\", ax=ax)\n","sns.lineplot(\n","    x=l, y=amplification * w, lw=2, ls=\"--\", color=\"k\", label=\"filtered amplification\", ax=ax\n",")\n","ax.set(\n","    xlabel=\"Spherical harmonic degree $l$\",\n","    ylabel=\"Factor\",\n","    title=\"Amplification of gravity into Moho relief\",\n",")\n","plt.show()"]}}/>
+
+Even for a thin crust like Mars's, degree 90 is amplified four times. With the filter, the amplification peaks around degree 40 and then dies off.
+
+The filtered inversion works degree by degree. The residual is converted to Moho relief with the exact per-degree factor from the equation above, $K_l = (2l+1)/(4\pi G\Delta\rho\,(l+1))\,(R/(R-D))^{l+2}$, and then the filter is applied to the *total* relief: $h_{lm} \leftarrow w_l\,(h_{lm} + K_l\,\Delta g_{lm})$. Filtering only each correction isn't enough; the short wavelengths would still slowly build up over the iterations. We'll need this inversion a few more times, so it goes in a function:
+
+<Cell cell={{"cell_type":"code","execution_count":17,"id":"a9bee1fe","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:00.883015Z","iopub.status.busy":"2026-12-08T11:31:00.882954Z","iopub.status.idle":"2026-12-08T11:31:01.528239Z","shell.execute_reply":"2026-12-08T11:31:01.527782Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["RMS residual = 19.8 mGal\n","crustal thickness: 7 to 79 km\n"]}],"source":["def bouguer_inversion(half=50, D=D, rho_c=rho_c):\n","    # Filtered Bouguer inversion: returns the Moho depth [m], the residual [mGal] and the coefficients\n","    l = np.arange(LMAX + 1)\n","    K = (2 * l + 1) / (4 * np.pi * G * (rho_m - rho_c) * (l + 1)) * (R / (R - D)) ** (l + 2)\n","    w = pysh.gravmag.DownContFilterMC(l, half, R, R - D)\n","\n","    relief = np.zeros_like(topo)\n","    previous = np.inf\n","    for i in range(30):\n","        g_model, V = forward(D - relief, rho_c, D)\n","        residual = g_obs - g_model\n","        if previous - rms(residual) < 0.1:\n","            break\n","        previous = rms(residual)\n","\n","        relief_lm = grid_to_sh(relief, LMAX)\n","        residual_lm = grid_to_sh(residual * 1e-5, LMAX)\n","        degree = relief_lm[:, 0].astype(int)\n","        relief_lm[:, 2:] += K[degree, None] * residual_lm[:, 2:]\n","        relief = sh_to_grid(scale_degrees(relief_lm, w), lat, lon)\n","\n","    return D - relief, residual, V\n","\n","\n","moho_filtered, residual_filtered, V_filtered = bouguer_inversion(half=50)\n","T_filtered = (topo + moho_filtered) / 1e3\n","print(f\"RMS residual = {rms(residual_filtered):.1f} mGal\")\n","print(f\"crustal thickness: {T_filtered.min():.0f} to {T_filtered.max():.0f} km\")"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":18,"id":"112a4243","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:01.529337Z","iopub.status.busy":"2026-12-08T11:31:01.529280Z","iopub.status.idle":"2026-12-08T11:31:01.681042Z","shell.execute_reply":"2026-12-08T11:31:01.680722Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_31_0.png","text/plain":["<Figure size 1364x682 with 6 Axes>"]},"metadata":{"height":671,"width":1376},"output_type":"display_data"}],"source":["plot_maps(\n","    [\n","        dict(\n","            field=T_filtered,\n","            title=\"Crustal thickness (filtered)\",\n","            cmap=plotting.thickness_cmap,\n","            vlim=(0, 100),\n","            label=\"km\",\n","            features=True,\n","        ),\n","        dict(\n","            field=residual_filtered,\n","            title=\"Residual gravity\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-60, 60),\n","        ),\n","        dict(\n","            field=T_unfiltered - T_filtered,\n","            title=\"Unfiltered minus filtered thickness\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-10, 10),\n","            label=\"km\",\n","        ),\n","    ],\n","    lat,\n","    lon,\n",")\n","plt.show()"]}}/>
+
+The crustal thickness map is now smooth, and the large-scale picture is the same. The difference map shows what the filter removed: short-wavelength relief of up to about ±10 km, mostly around the Tharsis volcanoes, Elysium Mons and the poles.
+
+One feature survives the filter and deserves a comment: the crust looks *thin* directly under Olympus Mons and the Tharsis Montes. That's almost certainly an artefact. The volcanoes are made of dense basalt, but the model assumes they have the same density as the rest of the crust, so the extra mass gets explained by mantle rising up beneath them.
+
+The residual is now larger, about 20 mGal RMS. That's intended. It is the short-wavelength signal that the filter refuses to explain with a 50-km-deep Moho, and it's concentrated on the Tharsis volcanoes and Elysium Mons. That points to a different source, dense volcanic rock close to the surface, which we'll come back to in the density inversion.
+
+The spectrum of the Moho relief shows the difference cleanly:
+
+<Cell cell={{"cell_type":"code","execution_count":19,"id":"cbeb9146","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:01.683024Z","iopub.status.busy":"2026-12-08T11:31:01.682949Z","iopub.status.idle":"2026-12-08T11:31:01.748012Z","shell.execute_reply":"2026-12-08T11:31:01.747710Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_33_0.png","text/plain":["<Figure size 770x440 with 1 Axes>"]},"metadata":{"height":431,"width":686},"output_type":"display_data"}],"source":["fig, ax = plt.subplots(figsize=(7, 4))\n","for moho, name in [(moho_unfiltered, \"unfiltered\"), (moho_filtered, \"filtered\")]:\n","    l, dv = degree_variance(grid_to_sh(D - moho, LMAX))\n","    sns.lineplot(x=l[1:], y=dv[1:], lw=2, label=name, ax=ax)\n","ax.set(\n","    yscale=\"log\",\n","    xlabel=\"Spherical harmonic degree $l$\",\n","    ylabel=\"Degree variance [m²]\",\n","    title=\"Spectrum of the Moho relief\",\n",")\n","plt.show()"]}}/>
+
+Up to degree \~30 the two are identical; beyond that, the unfiltered Moho has far more power. That extra power is the orange peel.
+
+## How much does the crustal density matter?
+
+The mean crustal thickness is fixed by $D$, so what the density changes is the *amplitude* of the Moho relief. A smaller density contrast $\rho_m - \rho_c$ needs more relief to produce the same gravity:
+
+<Cell cell={{"cell_type":"code","execution_count":20,"id":"c2e221fe","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:01.749173Z","iopub.status.busy":"2026-12-08T11:31:01.749119Z","iopub.status.idle":"2026-12-08T11:31:03.833330Z","shell.execute_reply":"2026-12-08T11:31:03.832970Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["rho_c = 2700 kg/m³: crustal thickness  18.0 to  71.9 km\n","rho_c = 2900 kg/m³: crustal thickness   7.4 to  79.0 km\n","rho_c = 3100 kg/m³: crustal thickness -12.6 to  95.5 km\n"]}],"source":["for density in [2700, 2900, 3100]:\n","    moho, _, _ = bouguer_inversion(rho_c=density)\n","    T = (topo + moho) / 1e3\n","    print(f\"rho_c = {density} kg/m³: crustal thickness {T.min():5.1f} to {T.max():5.1f} km\")"]}}/>
+
+The pattern is the same for every density, but the range changes a lot. A light crust gives a fairly uniform thickness. A dense one needs so much relief that the crust under Hellas ends up with a *negative* thickness, which is impossible, so for a 50 km mean crust that density is ruled out. Gravity alone can't separate density from thickness, which is why we need outside constraints such as InSight.
+
+# Model 2: Airy isostasy
+
+The Bouguer inversion *fits* the gravity, but it doesn't say *why* the Moho looks the way it does. Isostasy is a physical hypothesis for that. The idea is that, over geological time, the crust floats on the mantle like ice on water, so that every column of rock has the same total mass down to some compensation depth.
+
+In **Airy isostasy**, each column floats independently. A mountain of height $h$ needs a root of light crust that sticks down into the mantle:
+
+$$
+\text{Moho depth} = D + h\,\frac{\rho_c}{\rho_m - \rho_c}.
+$$
+
+With $\rho_c$ = 2900 and $\rho_m$ = 3500 kg/m³, every kilometre of topography needs almost 5 km of root. This is a forward model: it *predicts* the Moho from the topography alone, and the gravity is only used to test that prediction.
+
+<Cell cell={{"cell_type":"code","execution_count":21,"id":"6e4f6c04","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:03.834459Z","iopub.status.busy":"2026-12-08T11:31:03.834392Z","iopub.status.idle":"2026-12-08T11:31:03.958438Z","shell.execute_reply":"2026-12-08T11:31:03.958078Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["RMS residual = 134 mGal, maximum crustal thickness = 174 km\n"]}],"source":["moho_airy = D + topo * rho_c / (rho_m - rho_c)\n","g_airy, V_airy = forward(moho_airy)\n","T_airy = (topo + moho_airy) / 1e3\n","\n","print(\n","    f\"RMS residual = {rms(g_obs - g_airy):.0f} mGal, maximum crustal thickness = {T_airy.max():.0f} km\"\n",")"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":22,"id":"4f47e967","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:03.959542Z","iopub.status.busy":"2026-12-08T11:31:03.959474Z","iopub.status.idle":"2026-12-08T11:31:04.065220Z","shell.execute_reply":"2026-12-08T11:31:04.064870Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_39_0.png","text/plain":["<Figure size 1364x341 with 4 Axes>"]},"metadata":{"height":328,"width":1376},"output_type":"display_data"}],"source":["plot_maps(\n","    [\n","        dict(\n","            field=T_airy,\n","            title=\"Crustal thickness (Airy)\",\n","            cmap=plotting.thickness_cmap,\n","            vlim=(0, 140),\n","            label=\"km\",\n","        ),\n","        dict(\n","            field=g_obs - g_airy,\n","            title=\"Residual gravity (Airy)\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-400, 400),\n","            features=True,\n","        ),\n","    ],\n","    lat,\n","    lon,\n",")\n","plt.show()"]}}/>
+
+Over much of the planet, Airy isostasy works remarkably well. The southern highlands, the Hellas basin and even the dichotomy itself have almost disappeared from the residual, so they are close to fully compensated.
+
+Tharsis is a different story. To float it, the model needs a crust up to about 170 km thick under the volcanoes, and even then the residual over Tharsis is +400 mGal. The real Tharsis is far *heavier* than an isostatically compensated Tharsis would be. Elysium, Isidis, Utopia and the rim of Hellas show the same thing on a smaller scale. Something other than local buoyancy must be holding these loads up.
+
+# Model 3: flexure
+
+Airy columns slide past each other without friction, which is clearly not how real rock behaves. A more realistic picture treats the outer, cold part of the planet (the **elastic lithosphere**) as a plate that **bends** under a load. A narrow mountain is then carried by the strength of the plate and needs almost no root. A load much wider than the plate's natural bending wavelength still sinks in, and ends up compensated just as in the Airy model.
+
+For a thin elastic plate this behaviour is captured by a **flexural response function** $\Phi(l)$, which multiplies the Airy root degree by degree:
+
+$$
+\Phi(l) = \left[1 + \frac{D_f}{(\rho_m - \rho_c)\,g_0}\left(\frac{2l + 1}{2R}\right)^4\right]^{-1},
+\qquad
+D_f = \frac{E\,T_e^3}{12\,(1 - \nu^2)},
+$$
+
+with $D_f$ the flexural rigidity and $T_e$ the **effective elastic thickness** of the lithosphere. $\Phi = 1$ means full Airy compensation; $\Phi = 0$ means no root at all, with the load carried entirely by the plate. The topography itself is the *load* and stays exactly as it is: only the root is filtered. For Young's modulus $E$ and Poisson's ratio $\nu$ we use generic values for rock: 100 GPa and 0.25.
+
+<Cell cell={{"cell_type":"code","execution_count":23,"id":"4c8c8484","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:04.066402Z","iopub.status.busy":"2026-12-08T11:31:04.066329Z","iopub.status.idle":"2026-12-08T11:31:04.119741Z","shell.execute_reply":"2026-12-08T11:31:04.119331Z"},"language":"python"},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_42_0.png","text/plain":["<Figure size 770x440 with 1 Axes>"]},"metadata":{"height":431,"width":673},"output_type":"display_data"}],"source":["def flexural_response(l, Te):\n","    rigidity = E * Te**3 / (12 * (1 - nu**2))\n","    wavenumber = (2 * l + 1) / (2 * R)\n","    return 1 / (1 + rigidity / ((rho_m - rho_c) * g0) * wavenumber**4)\n","\n","\n","def flexure_moho(Te, D=D):\n","    root_lm = pysh_to_gsha(topo_coeffs.coeffs)  # topography in spherical harmonics...\n","    root_lm[:, 2:] *= rho_c / (rho_m - rho_c)  # ...times rho_c / drho is the Airy root...\n","    root_lm = scale_degrees(root_lm, lambda l: flexural_response(l, Te))  # ...filtered by the plate\n","    return D + sh_to_grid(root_lm, lat, lon)\n","\n","\n","l = np.arange(1, LMAX + 1)\n","fig, ax = plt.subplots(figsize=(7, 4))\n","for Te in [25e3, 50e3, 100e3, 200e3]:\n","    sns.lineplot(x=l, y=flexural_response(l, Te), lw=2, label=f\"$T_e$ = {Te / 1e3:.0f} km\", ax=ax)\n","ax.set(\n","    xlabel=\"Spherical harmonic degree $l$\", ylabel=\"$\\\\Phi(l)$\", title=\"Flexural response function\"\n",")\n","plt.show()"]}}/>
+
+The thicker the plate, the longer the wavelengths it can carry without compensation. A 25 km plate compensates almost everything up to degree 40. A 200 km plate only compensates the longest wavelengths.
+
+## Finding the elastic thickness from the spectrum
+
+Since $\Phi$ acts per degree, the natural place to estimate $T_e$ is the spectrum. A stiffer plate leaves more short-wavelength topography uncompensated, which **raises** the gravity power at high degrees. Let's compute flexure models for elastic thicknesses from 0 to 300 km:
+
+<Cell cell={{"cell_type":"code","execution_count":24,"id":"9d4b1816","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:04.120848Z","iopub.status.busy":"2026-12-08T11:31:04.120793Z","iopub.status.idle":"2026-12-08T11:31:09.486094Z","shell.execute_reply":"2026-12-08T11:31:09.485710Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_44_0.png","text/plain":["<Figure size 880x550 with 1 Axes>"]},"metadata":{"height":518,"width":778},"output_type":"display_data"}],"source":["Tes = np.arange(0, 301e3, 10e3)\n","V_flex = {Te: forward(flexure_moho(Te))[1] for Te in Tes}\n","\n","fig, ax = plt.subplots(figsize=(8, 5))\n","l, dv_obs = degree_variance(V_obs)\n","sns.lineplot(x=l[2:], y=dv_obs[2:], color=\"k\", lw=2.5, label=\"Observations (GMM-3)\", ax=ax)\n","sns.lineplot(\n","    x=l[2:],\n","    y=degree_variance(V_filtered)[1][2:],\n","    lw=1.5,\n","    label=\"Bouguer inversion (filtered)\",\n","    ax=ax,\n",")\n","sns.lineplot(x=l[2:], y=degree_variance(V_airy)[1][2:], lw=1.5, label=\"Airy\", ax=ax)\n","for i, Te in enumerate([50e3, 100e3, 200e3]):\n","    sns.lineplot(\n","        x=l[2:],\n","        y=degree_variance(V_flex[Te])[1][2:],\n","        lw=1.5,\n","        ls=\"--\",\n","        color=plt.cm.viridis(0.2 + 0.3 * i),\n","        label=f\"Flexure, $T_e$ = {Te / 1e3:.0f} km\",\n","        ax=ax,\n","    )\n","ax.axvspan(10, 40, color=\"white\", alpha=0.6, zorder=0)\n","ax.text(20, dv_obs[2], \"fitting window\", ha=\"center\", fontsize=9)\n","ax.set(\n","    xscale=\"log\",\n","    yscale=\"log\",\n","    xlabel=\"Spherical harmonic degree $l$\",\n","    ylabel=\"Degree variance $\\\\sigma_l^2$\",\n","    title=\"Gravity spectra of the crustal models\",\n",")\n","ax.legend(fontsize=8)\n","plt.show()"]}}/>
+
+There's a lot going on in this plot:
+
+* **Degrees 2–8:** none of the isostatic models come close. The observed power is up to a hundred times larger. That's Tharsis: its load dominates the lowest degrees of Mars's gravity field and is far from compensated.[^phillips2001] The Bouguer inversion matches here, but only by construction.
+* **Degrees \~10–40:** the Airy model has too little power. A stiff lithosphere fixes that: the flexure curves rise towards the observations as $T_e$ increases.
+* **Degrees above \~40:** every $T_e$ above \~100 km gives the same curve. At these wavelengths the topography is essentially uncompensated, so the gravity is just that of the topography, and the spectrum carries no further information about $T_e$.
+
+So the band that is actually sensitive to flexure is roughly degrees 10–40. That's where we fit, by minimising the RMS difference between the logarithms of the model and observed degree variances:
+
+<Cell cell={{"cell_type":"code","execution_count":25,"id":"67ad084a","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:09.487296Z","iopub.status.busy":"2026-12-08T11:31:09.487244Z","iopub.status.idle":"2026-12-08T11:31:11.320173Z","shell.execute_reply":"2026-12-08T11:31:11.319847Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["best-fitting elastic thickness: Te = 137 km\n"]}],"source":["def spectral_misfit(V, lmin=10, lmax=40):\n","    _, dv_model = degree_variance(V)\n","    _, dv_obs = degree_variance(V_obs)\n","    return rms(np.log10(dv_model[lmin : lmax + 1]) - np.log10(dv_obs[lmin : lmax + 1]))\n","\n","\n","fit = minimize_scalar(\n","    lambda Te: spectral_misfit(forward(flexure_moho(Te))[1]),\n","    bounds=(50e3, 300e3),\n","    method=\"bounded\",\n","    options={\"xatol\": 1e3},\n",")\n","Te_best = fit.x\n","print(f\"best-fitting elastic thickness: Te = {Te_best / 1e3:.0f} km\")"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":26,"id":"92754638","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:11.321277Z","iopub.status.busy":"2026-12-08T11:31:11.321220Z","iopub.status.idle":"2026-12-08T11:31:11.376312Z","shell.execute_reply":"2026-12-08T11:31:11.376019Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_47_0.png","text/plain":["<Figure size 770x440 with 1 Axes>"]},"metadata":{"height":430,"width":674},"output_type":"display_data"}],"source":["fig, ax = plt.subplots(figsize=(7, 4))\n","for lmin, lmax in [(10, 30), (10, 40), (10, 90), (15, 40)]:\n","    misfit = [spectral_misfit(V_flex[Te], lmin, lmax) for Te in Tes]\n","    sns.lineplot(x=Tes / 1e3, y=misfit, lw=2, label=f\"degrees {lmin}–{lmax}\", ax=ax)\n","ax.axvline(Te_best / 1e3, color=\"k\", ls=\"--\", lw=1)\n","ax.set(\n","    xlabel=\"Elastic thickness $T_e$ [km]\",\n","    ylabel=\"Spectral misfit (RMS of log$_{10}$)\",\n","    title=\"Fitting the elastic thickness\",\n",")\n","plt.show()"]}}/>
+
+Every window that starts at degree 10 puts the minimum around $T_e$ ≈ 140 km. The *lower* bound is sharp: a lithosphere thinner than \~100 km is clearly ruled out. The *upper* bound is soft, because above \~150 km the misfit barely changes.
+
+That's a thick lithosphere, and it agrees with what is known about present-day Mars: the big Tharsis volcanoes, some of the youngest large loads, need an elastic thickness of well over 70 km.[^belleguic2005] Ancient terrains in the southern highlands, on the other hand, were loaded when the lithosphere was thin, with $T_e$ below about 20 km.[^mcgovern2002] A single global $T_e$ is therefore an average, dominated by the youngest and largest loads.
+
+The exact number depends on the other parameters, because $T_e$ trades off against the density contrast at the Moho: a stiffer plate and a larger density contrast both reduce the roots in a similar way. So the honest summary is that the gravity requires a lithosphere roughly 100–150 km thick, with our exact value depending on our choice of densities.
+
+Here is the flexure model with the best-fitting elastic thickness:
+
+[^belleguic2005]: Belleguic et al., 2005, *"Constraints on the Martian lithosphere from gravity and topography data"*, *Journal of Geophysical Research: Planets* 110, E11005.
+
+[^mcgovern2002]: McGovern et al., 2002, *"Localized gravity/topography admittance and correlation spectra on Mars: Implications for regional and global evolution"*, *Journal of Geophysical Research: Planets* 107 (E12), 5136.
+
+<Cell cell={{"cell_type":"code","execution_count":27,"id":"ed3d73a7","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:11.377495Z","iopub.status.busy":"2026-12-08T11:31:11.377435Z","iopub.status.idle":"2026-12-08T11:31:11.543872Z","shell.execute_reply":"2026-12-08T11:31:11.543521Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["RMS residual = 135 mGal, maximum crustal thickness = 106 km\n"]}],"source":["moho_flex = flexure_moho(Te_best)\n","g_flex, V_flex_best = forward(moho_flex)\n","T_flex = (topo + moho_flex) / 1e3\n","\n","print(\n","    f\"RMS residual = {rms(g_obs - g_flex):.0f} mGal, maximum crustal thickness = {T_flex.max():.0f} km\"\n",")"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":28,"id":"7be2b25a","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:11.544939Z","iopub.status.busy":"2026-12-08T11:31:11.544877Z","iopub.status.idle":"2026-12-08T11:31:11.730623Z","shell.execute_reply":"2026-12-08T11:31:11.730277Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_50_0.png","text/plain":["<Figure size 1364x682 with 6 Axes>"]},"metadata":{"height":669,"width":1376},"output_type":"display_data"}],"source":["plot_maps(\n","    [\n","        dict(\n","            field=T_flex,\n","            title=f\"Crustal thickness (flexure, $T_e$ = {Te_best / 1e3:.0f} km)\",\n","            cmap=plotting.thickness_cmap,\n","            vlim=(0, 140),\n","            label=\"km\",\n","        ),\n","        dict(\n","            field=g_obs - g_flex,\n","            title=\"Residual gravity (flexure)\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-400, 400),\n","            features=True,\n","        ),\n","        dict(\n","            field=T_flex - T_airy,\n","            title=\"Flexure minus Airy thickness\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-60, 60),\n","            label=\"km\",\n","        ),\n","    ],\n","    lat,\n","    lon,\n",")\n","plt.show()"]}}/>
+
+The flexural Moho is a smoothed version of the Airy Moho. The plate carries the narrow loads, so the deep roots under the individual volcanoes disappear (the blue spots in the difference map). Narrow depressions such as Valles Marineris and the rim of Hellas lose their compensation in the same way. Only the broad Tharsis rise keeps a substantial root. The maximum crustal thickness drops from about 170 km to about 105 km, a much more plausible number.
+
+The global RMS residual is about the same as for the Airy model. That's because it's dominated by the long-wavelength Tharsis anomaly, which no compensation model explains. This is also why the spectrum, and not the RMS, is the right tool to estimate $T_e$.
+
+# Model 4: lateral density inversion
+
+So far the crust has had a single density everywhere. The flexure model is our best *physical* model, and its residual is what's left to explain. So let's allow the crustal density to vary laterally and see what pattern of density anomalies the residual requires.
+
+The density inversion is our second inverse model. It keeps the flexural Moho fixed and iterates much like the Bouguer inversion. Each residual is converted to a density change with the slab formula, $\Delta\rho = \Delta g / (2\pi G T)$, where $T$ is the local crustal thickness. The total density anomaly is then low-pass filtered with the same minimum-curvature filter, evaluated at mid-crustal depth.
+
+(Why not start from the Bouguer inversion? Its residual has, by construction, already been absorbed into the Moho, so there would be almost nothing left to invert.)
+
+<Cell cell={{"cell_type":"code","execution_count":29,"id":"8b0ded64","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:11.732006Z","iopub.status.busy":"2026-12-08T11:31:11.731940Z","iopub.status.idle":"2026-12-08T11:31:12.629906Z","shell.execute_reply":"2026-12-08T11:31:12.629573Z"},"language":"python"},"outputs":[{"name":"stdout","output_type":"stream","text":["iteration 0: RMS residual =  134.8 mGal\n","iteration 1: RMS residual =   28.2 mGal\n","iteration 2: RMS residual =   21.4 mGal\n","iteration 3: RMS residual =   21.1 mGal\n","iteration 4: RMS residual =   21.0 mGal\n"]}],"source":["w = pysh.gravmag.DownContFilterMC(\n","    np.arange(LMAX + 1), 50, R, R - D / 2\n",")  # filter at mid-crustal depth\n","thickness = topo + moho_flex\n","drho = np.zeros_like(topo)  # density anomaly [kg/m³]\n","previous = np.inf\n","\n","for i in range(30):\n","    g_model, V_density = forward(moho_flex, rho_crust=rho_c + drho)\n","    residual = g_obs - g_model\n","    print(f\"iteration {i}: RMS residual = {rms(residual):6.1f} mGal\")\n","    if previous - rms(residual) < 0.1:\n","        break\n","    previous = rms(residual)\n","    drho += residual * 1e-5 / (2 * np.pi * G * thickness)  # slab: mGal -> kg/m³\n","    drho = sh_to_grid(scale_degrees(grid_to_sh(drho, LMAX), w), lat, lon)  # low-pass filter\n","\n","residual_density = residual"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":30,"id":"53fbd462","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:12.631012Z","iopub.status.busy":"2026-12-08T11:31:12.630961Z","iopub.status.idle":"2026-12-08T11:31:12.754053Z","shell.execute_reply":"2026-12-08T11:31:12.753652Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_54_0.png","text/plain":["<Figure size 1364x341 with 4 Axes>"]},"metadata":{"height":328,"width":1376},"output_type":"display_data"}],"source":["plot_maps(\n","    [\n","        dict(\n","            field=drho,\n","            title=\"Crustal density anomaly (relative to 2900 kg/m³)\",\n","            cmap=plotting.density_cmap,\n","            vlim=(-300, 300),\n","            label=\"kg/m³\",\n","            features=True,\n","            contour=topo,\n","        ),\n","        dict(\n","            field=residual_density,\n","            title=\"Residual gravity after the density inversion\",\n","            cmap=plotting.residual_cmap,\n","            vlim=(-60, 60),\n","        ),\n","    ],\n","    lat,\n","    lon,\n",")\n","plt.show()"]}}/>
+
+The density inversion explains most of the residual. What's left is again the short-wavelength signal that the filter keeps out. The density map (the black line is zero elevation, roughly tracing the dichotomy) can be read against the geology:
+
+* **Tharsis is dense**: about 100–150 kg/m³ above average across the whole rise, and around 200 kg/m³ at Olympus Mons. That fits its basaltic, volcanic nature: analyses of the individual volcanoes find load densities of 3200 ± 100 kg/m³,[^belleguic2005] well above our assumed 2900. Part of Tharsis's "missing" compensation is simply that it's made of heavier rock. (Elysium is the odd one out: it barely shows up in the density map. Its signal hasn't gone anywhere, though. Look at the residual map around 25°N, 147°E: Elysium Mons leaves the same sharp spot that it left after the filtered Bouguer inversion. The volcano is narrow enough that most of its signal sits at wavelengths the filter throws out, so it ends up in the residual instead of in the density map.)
+* **The impact basins Utopia, Isidis and Hellas are strongly dense**, by up to 300 kg/m³, and Argyre is mildly so. Utopia and Isidis are *mascons* (mass concentrations), well known from the Moon as well: after the impact, the mantle rebounded upwards under the basin, and the basin was later filled with dense lava and sediment. Neither process is in a flexure model that only knows about the present-day topography. Hellas and Argyre are a different case: they formed early, when the lithosphere was still thin, and studies of their local gravity find them close to Airy compensation.[^mcgovern2002] Our single, stiff, present-day plate refuses to give them deep roots, and the density inversion makes up for it.
+* **The north polar cap is light.** This is a nice sanity check: the polar cap is made of water ice (about 920 kg/m³ plus some dust), but our model treats all topography as rock of 2900 kg/m³. The inversion correctly finds that this topography is much lighter than assumed.
+
+A caveat: the inversion attributes *all* remaining misfit to crustal density. Where the real cause is something else, such as a *mantle plume* under Tharsis or a raised Moho under the basins, the density map shows an *apparent* density. Gravity alone can't tell these apart.
+
+# Reality check: seismology
+
+Gravity models need an anchor, and on Mars there are now two seismic ones, both from InSight:
+
+* **Receiver functions under the lander.** Marsquake waves that convert and reflect at boundaries inside the crust show a crust either **20 ± 5 km** or **39 ± 8 km** thick under InSight.[^knapmeyer2021] The two numbers correspond to two interpretations of the seismic layering; geochemical arguments favour the thicker one.
+* **Surface waves around the planet.** The largest quake InSight recorded, S1222a, produced surface waves that circled Mars up to three times. Their speed depends on the average crust they travelled through, which gives a **global mean crustal thickness of 42–56 km**.[^kim2023]
+
+That gives us two numbers to test the models against: the global mean thickness, and the thickness at the lander. The global mean isn't much of a test of the models themselves, because in all of them it's essentially $D$, by construction. What it does tell us is which values of $D$ are allowed. The thickness at the lander is the real test, since that's where the models could disagree. Let's compute both for all three models over a range of $D$:
+
+[^knapmeyer2021]: Knapmeyer-Endrun et al., 2021, *"Thickness and structure of the martian crust from InSight seismic data"*, Science 373, 438–443.
+
+[^kim2023]: Kim et al., 2023, *"Global crustal thickness revealed by surface waves orbiting Mars"*, Geophysical Research Letters 50, e2023GL103482. [doi:10.1029/2023GL103482](https://doi.org/10.1029/2023GL103482).
+
+<Cell cell={{"cell_type":"code","execution_count":31,"id":"dbe7b908","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:12.755482Z","iopub.status.busy":"2026-12-08T11:31:12.755408Z","iopub.status.idle":"2026-12-08T11:31:16.949103Z","shell.execute_reply":"2026-12-08T11:31:16.948745Z"},"language":"python"},"outputs":[],"source":["def value_at(field, latitude, longitude):\n","    return field[np.argmin(np.abs(lat - latitude)), np.argmin(np.abs(lon - longitude))]\n","\n","\n","def global_mean(field):\n","    weights = np.cos(np.deg2rad(lat))[:, None] * np.ones_like(field)\n","    return np.sum(field * weights) / np.sum(weights)\n","\n","\n","rows = []\n","for D_test in np.arange(30e3, 81e3, 10e3):\n","    mohos = {\n","        \"Bouguer inversion\": bouguer_inversion(D=D_test)[0],\n","        \"Airy\": D_test + topo * rho_c / (rho_m - rho_c),\n","        \"Flexure\": flexure_moho(Te_best, D=D_test),\n","    }\n","    for model, moho in mohos.items():\n","        T = (topo + moho) / 1e3\n","        rows.append(\n","            {\n","                \"model\": model,\n","                \"D\": D_test / 1e3,\n","                \"mean\": global_mean(T),\n","                \"insight\": value_at(T, *INSIGHT),\n","            }\n","        )\n","\n","calibration = pd.DataFrame(rows)"]}}/>
+
+<Cell cell={{"cell_type":"code","execution_count":32,"id":"f2cbb1ff","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:16.950397Z","iopub.status.busy":"2026-12-08T11:31:16.950342Z","iopub.status.idle":"2026-12-08T11:31:17.011129Z","shell.execute_reply":"2026-12-08T11:31:17.010821Z"},"language":"python","tags":["fold"]},"outputs":[{"data":{"image/png":"/images/notebooks/gravity_inversion_of_mars/cell_output_58_0.png","text/plain":["<Figure size 880x550 with 1 Axes>"]},"metadata":{"height":514,"width":786},"output_type":"display_data"}],"source":["fig, ax = plt.subplots(figsize=(8, 5))\n","ax.axhspan(39 - 8, 39 + 8, color=\"0.55\", alpha=0.25, lw=0)\n","ax.axhspan(20 - 5, 20 + 5, color=\"0.55\", alpha=0.12, lw=0)\n","ax.axvspan(42, 56, color=\"#f3907e\", alpha=0.25, lw=0)\n","ax.text(81, 39, \"InSight receiver functions\\n39 ± 8 km\", fontsize=8, va=\"center\", ha=\"right\")\n","ax.text(81, 20, \"InSight receiver functions\\n20 ± 5 km\", fontsize=8, va=\"center\", ha=\"right\")\n","ax.text(49, 68, \"surface waves\\n42–56 km\", fontsize=8, ha=\"center\")\n","palette = {\"Bouguer inversion\": \"#7A76C2\", \"Airy\": \"#18c0c4\", \"Flexure\": \"#f62196\"}\n","sns.lineplot(\n","    data=calibration,\n","    x=\"mean\",\n","    y=\"insight\",\n","    hue=\"model\",\n","    style=\"model\",\n","    palette=palette,\n","    markers=True,\n","    dashes=False,\n","    lw=2,\n","    ms=7,\n","    ax=ax,\n",")\n","for _, row in calibration[calibration.model == \"Airy\"].iterrows():\n","    ax.annotate(\n","        f\"D = {row.D:.0f} km\",\n","        (row[\"mean\"], row.insight),\n","        xytext=(5, -12),\n","        textcoords=\"offset points\",\n","        fontsize=7,\n","    )\n","ax.set(\n","    xlim=(27, 82),\n","    xlabel=\"Global mean crustal thickness [km]\",\n","    ylabel=\"Crustal thickness at InSight [km]\",\n","    title=\"Crustal models against the seismic constraints\",\n",")\n","ax.legend(title=None, loc=\"upper left\")\n","plt.show()"]}}/>
+
+The three models lie almost on top of each other (Airy is about 3 km lower), so **InSight can't tell the models apart**. The lander sits on the smooth northern plains, far from Tharsis, where the topography is gentle and all three models predict nearly the same crust: always about 10 km thinner than the global mean.
+
+What the seismic data *do* constrain is $D$. The thicker receiver-function solution and the surface waves overlap for a global mean of roughly 42–56 km, and our choice of $D$ = 50 km sits in the middle. The thinner receiver-function solution would need a mean of only \~30 km, which doesn't fit the surface waves and would leave a negative crustal thickness under Hellas. That's essentially the argument of Wieczorek et al.,[^wieczorek2022] made here with a much simpler setup.
+
+To decide *which model is better*, we need the gravity itself:
+
+<Cell cell={{"cell_type":"code","execution_count":33,"id":"fda8b7aa","metadata":{"execution":{"iopub.execute_input":"2026-12-08T11:31:17.012292Z","iopub.status.busy":"2026-12-08T11:31:17.012237Z","iopub.status.idle":"2026-12-08T11:31:17.017923Z","shell.execute_reply":"2026-12-08T11:31:17.017643Z"},"language":"python"},"outputs":[{"data":{"text/html":"<div>\n<table border=\"1\" class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>RMS residual [mGal]</th>\n      <th>spectral misfit, degrees 10–40</th>\n      <th>max. crustal thickness [km]</th>\n      <th>crust at InSight [km]</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>Bouguer inversion</th>\n      <td>19.78</td>\n      <td>0.02</td>\n      <td>78.96</td>\n      <td>40.01</td>\n    </tr>\n    <tr>\n      <th>Airy</th>\n      <td>134.05</td>\n      <td>0.75</td>\n      <td>173.91</td>\n      <td>37.41</td>\n    </tr>\n    <tr>\n      <th>Flexure</th>\n      <td>134.83</td>\n      <td>0.11</td>\n      <td>105.54</td>\n      <td>40.47</td>\n    </tr>\n    <tr>\n      <th>Flexure + densities</th>\n      <td>21.04</td>\n      <td>0.02</td>\n      <td>105.54</td>\n      <td>40.47</td>\n    </tr>\n  </tbody>\n</table>\n</div>","text/plain":["                     RMS residual [mGal]  spectral misfit, degrees 10–40  \\\n","Bouguer inversion                  19.78                            0.02   \n","Airy                              134.05                            0.75   \n","Flexure                           134.83                            0.11   \n","Flexure + densities                21.04                            0.02   \n","\n","                     max. crustal thickness [km]  crust at InSight [km]  \n","Bouguer inversion                          78.96                  40.01  \n","Airy                                      173.91                  37.41  \n","Flexure                                   105.54                  40.47  \n","Flexure + densities                       105.54                  40.47  "]},"execution_count":33,"metadata":{},"output_type":"execute_result"}],"source":["models = {\n","    \"Bouguer inversion\": (moho_filtered, rms(residual_filtered), V_filtered),\n","    \"Airy\": (moho_airy, rms(g_obs - g_airy), V_airy),\n","    \"Flexure\": (moho_flex, rms(g_obs - g_flex), V_flex_best),\n","    \"Flexure + densities\": (moho_flex, rms(residual_density), V_density),\n","}\n","\n","scorecard = pd.DataFrame(\n","    {\n","        name: {\n","            \"RMS residual [mGal]\": residual_rms,\n","            \"spectral misfit, degrees 10–40\": spectral_misfit(V),\n","            \"max. crustal thickness [km]\": ((topo + moho) / 1e3).max(),\n","            \"crust at InSight [km]\": value_at((topo + moho) / 1e3, *INSIGHT),\n","        }\n","        for name, (moho, residual_rms, V) in models.items()\n","    }\n",").T\n","scorecard.round(2)"]}}/>
+
+Reading the table:
+
+* **The Bouguer inversion fits best, but that's not a test.** It uses the gravity to build the Moho, so a small residual is guaranteed. It's a *map*, not an explanation.
+* **Flexure beats Airy.** It matches the gravity spectrum in the flexure-sensitive band about seven times better, and it needs a maximum crustal thickness of about 105 km instead of a physically implausible 170 km. Its RMS residual is no better, but that's Tharsis's longest wavelengths again.
+* **Adding lateral densities to the flexure model** brings the residual and the spectral misfit down to the level of the Bouguer inversion. It does this with a physically motivated structure: a stiff lithosphere, dense volcanoes, and mascons.
+* **At InSight, all models agree** to within \~3 km, and all are consistent with the 39 ± 8 km measurement.
+
+To really tell the models apart we would need a seismic measurement where they disagree, such as on Tharsis or in one of the big basins. Until a seismometer lands there, the gravity spectrum is our best judge.
+
+# Conclusions
+
+Back to the question we started with: what holds up Tharsis? A bit of all three, as it turns out.
+
+* **A deep root?** Partly. The broad Tharsis rise does sit on a thickened crust, but the individual volcanoes don't have the deep roots that Airy isostasy gives them. To float them, the crust would have to be about 170 km thick, and the gravity doesn't allow that.
+* **A stiff shell?** Yes. Fitting the gravity spectrum gives an elastic lithosphere of about 140 km for our densities, and anything thinner than \~100 km is ruled out. A plate that thick carries narrow loads like the individual volcanoes by itself. With flexure, the crust under Tharsis is at most about 105 km thick.
+* **Denser rock?** Also yes. The density inversion finds Tharsis about 100–150 kg/m³ denser than the average crust, and up to 200 kg/m³ at Olympus Mons: what you'd expect from a giant pile of basalt.
+
+What none of our models can explain is the longest wavelengths. In degrees 2–8, the observed gravity has up to a hundred times more power than any of the compensation models predict. A load the size of Tharsis deforms the planet as a whole,[^phillips2001] and the mantle below may well be pushing it up too, but a model that only has a crust in it can't settle that. That's a question for another post.
+
+A few other things we found along the way:
+
+* **The Martian crust is roughly 50 km thick on average.** It's thicker under the southern highlands and Tharsis (up to about 80 km) and very thin under the large impact basins (under 10 km at Hellas). The seismic data from InSight put the global mean at roughly 42–56 km, and a mean much thinner than about 45 km would leave a negative crustal thickness under Hellas. Where exactly the thinnest crust is depends on the model: Wieczorek et al.[^wieczorek2022] put it under Isidis rather than Hellas.
+* **Old features are compensated, Tharsis is not.** Airy isostasy explains the highlands, the dichotomy and Hellas well. These features are old, and were most likely compensated while the lithosphere was still thin; as it cooled and stiffened, that compensation was frozen in.[^mcgovern2002]
+* **The rest of the signal maps onto the geology:** mascons under Utopia and Isidis, and a light, icy north polar cap. Hellas and Argyre also come out dense, but that's partly because our single, stiff plate can't compensate them the way the young lithosphere once did.
+
+The models here are deliberately simple: one crustal density, one elastic thickness for the whole planet, an infinitely thin plate and no mantle flow. Each of these assumptions breaks down somewhere on Mars (spoiler alert: InSight found evidence of an [active mantle plume](https://www.nature.com/articles/s41550-022-01836-3)), and the residual maps show where. That's what makes gravity so useful: even a simple model tells you a lot, both where it fits and where it doesn't.
+

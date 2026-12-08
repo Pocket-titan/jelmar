@@ -125,6 +125,7 @@ async function readNotebookFile(file: string) {
   const extension = path.extname(file);
   const slug = file.replace(extension, "");
 
+  const footnotes = footnoteLabels(bodyCells);
   const cells = await fixHeadingLevels(bodyCells)
     .map((cell) =>
       cell.cell_type === "code"
@@ -139,7 +140,7 @@ async function readNotebookFile(file: string) {
     )
     .reduce(
       async (acc, cell, i) =>
-        (await acc) + (await convertCellToMDX(cell, slug, i)),
+        (await acc) + (await convertCellToMDX(cell, slug, i, footnotes)),
       Promise.resolve("")
     );
 
@@ -290,27 +291,34 @@ const mapCellOutput = async (
     );
   }
 
-  if (output.output_type !== "display_data") {
+  if (
+    output.output_type !== "display_data" &&
+    output.output_type !== "execute_result"
+  ) {
     return output;
   }
 
+  // `display(Image(...))` / matplotlib give display_data; a bare `Image(...)` as the
+  // last expression of a cell gives an execute_result. Both are extracted to files.
   const { data } = output;
-  let png = data["image/png"];
+  const mime = (["image/png", "image/gif"] as const).find((m) => data[m]);
 
-  if (!png) {
+  if (!mime) {
     return output;
   }
 
-  if (isBase64(png)) {
-    const folder = `public/images/notebooks/${slug}`;
-    const filename = `cell_output_${i}.png`;
+  let src = data[mime]!;
 
-    png = saveDataUrl(png, folder, filename);
-    data["image/png"] = png;
+  if (isBase64(src)) {
+    const folder = `public/images/notebooks/${slug}`;
+    const filename = `cell_output_${i}.${mime.split("/")[1]}`;
+
+    src = saveDataUrl(src, folder, filename);
+    data[mime] = src;
   }
 
-  if (isPath(png)) {
-    const { width, height } = imageSize(readFileSync(path.join("public", png)));
+  if (isPath(src)) {
+    const { width, height } = imageSize(readFileSync(path.join("public", src)));
 
     output.metadata = {
       ...(output.metadata || {}),
@@ -334,13 +342,68 @@ function getAttrIndex<T>(attributes: T[], fn: (attr: T) => boolean): number {
   );
 }
 
-function reparseMarkdown(source: string, slug: string, nr: number) {
+const FOOTNOTE_DEFINITION = /^\[\^([^\]]+)\]:/;
+
+/** Labels of all footnotes defined (`[^label]: ...` at line start) in the notebook's markdown cells. */
+function footnoteLabels(cells: NotebookCell[]): Set<string> {
+  return new Set(
+    cells
+      .filter(({ cell_type }) => cell_type === "markdown")
+      .flatMap(({ source }) => source.join("").split("\n"))
+      .map((line) => line.match(FOOTNOTE_DEFINITION)?.[1])
+      .filter((label): label is string => !!label)
+  );
+}
+
+/**
+ * Cells are parsed one at a time, and micromark only recognises `[^label]` as a footnote
+ * reference when `[^label]: ...` is defined in the same document; otherwise it's escaped
+ * to the literal text `\[^label]`. So a footnote cited in several cells (but defined once)
+ * gets a placeholder definition appended for the parse, which is removed again before
+ * serialising. The MDX file as a whole still holds the one real definition.
+ */
+function withPlaceholderFootnotes(source: string, labels: Set<string>) {
+  const defined = new Set(
+    source
+      .split("\n")
+      .map((line) => line.match(FOOTNOTE_DEFINITION)?.[1])
+      .filter(Boolean)
+  );
+  const missing = Array.from(labels).filter(
+    (label) => !defined.has(label) && source.includes(`[^${label}]`)
+  );
+  const placeholders = missing.map((label) => `[^${label}]: placeholder`);
+
+  return {
+    source: [source, ...placeholders].join("\n\n"),
+    placeholders: new Set(missing),
+  };
+}
+
+function reparseMarkdown(
+  rawSource: string,
+  slug: string,
+  nr: number,
+  footnotes: Set<string> = new Set()
+) {
+  const { source, placeholders } = withPlaceholderFootnotes(rawSource, footnotes);
   const doc = fromMarkdown(source, {
     extensions: [math(), gfm(), mdxjs()],
     mdastExtensions: [mathFromMarkdown(), gfmFromMarkdown(), mdxFromMarkdown()],
   });
 
+  doc.children = doc.children.filter(
+    (node) =>
+      !(node.type === "footnoteDefinition" && placeholders.has(node.label!))
+  );
+
   const tree = map(doc, (node, i) => {
+    // Remote images stay plain markdown images (rendered as <img>): <Image> is next/image,
+    // which needs local files (or whitelisted hosts) and known dimensions.
+    if (node.type === "image" && /^https?:\/\//.test(node.url)) {
+      return node;
+    }
+
     if (node.type === "image") {
       let attributes: any[] = [
         {
@@ -455,7 +518,12 @@ function reparseMarkdown(source: string, slug: string, nr: number) {
   });
 }
 
-async function convertCellToMDX(cell: NotebookCell, slug: string, nr: number) {
+async function convertCellToMDX(
+  cell: NotebookCell,
+  slug: string,
+  nr: number,
+  footnotes: Set<string>
+) {
   let { metadata, source } = cell;
 
   if (
@@ -467,7 +535,7 @@ async function convertCellToMDX(cell: NotebookCell, slug: string, nr: number) {
 
   if (cell.cell_type === "markdown") {
     try {
-      return reparseMarkdown(source.join(""), slug, nr) + "\n";
+      return reparseMarkdown(source.join(""), slug, nr, footnotes) + "\n";
     } catch (err) {
       console.warn(`Error parsing markdown, reverting to naive mode: ${err}`);
       return source.join("") + "\n\n";

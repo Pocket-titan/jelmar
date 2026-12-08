@@ -65,7 +65,13 @@ What it does:
   - `# fold` — cell is tagged `fold` (kept, marked for collapsed rendering).
 - **Images** (base64 in the notebook) are written to
   `public/images/notebooks/<slug>/` and the `<Image>` / output `src` is rewritten
-  to that path, with width/height resolved via `image-size`.
+  to that path, with width/height resolved via `image-size`. Cell outputs can be
+  `image/png` or `image/gif`, as `display_data` or `execute_result` (e.g. a bare
+  `IPython.display.Image(...)` at the end of a cell). Remote (`http(s)://`) images in
+  markdown are left as plain markdown images.
+- **Footnotes** (`[^label]` + `[^label]: ...`) work across cells: a footnote defined
+  once can be cited from any markdown cell (each cell is parsed separately, so the
+  converter temporarily supplies the missing definitions during the parse).
 - Markdown cells are re-parsed (math + GFM + MDX). A cell containing a raw
   multi-line `<Collapsed>…</Collapsed>` block trips the MDX parser and falls back
   to "naive mode" (the source is passed through verbatim) — this is expected and

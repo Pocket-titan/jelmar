@@ -70,6 +70,7 @@ const components: MDXRemoteProps["components"] = {
       return (
         <Code
           language={language.length > 0 ? language : undefined}
+          dedent={false}
           {...props}
           {...childProps}
         />

@@ -25,6 +25,8 @@ export type NotebookOutputData = {
    * `/images/notebooks/<slug>/...` path (and records the dimensions on `metadata`).
    */
   "image/png"?: string;
+  /** Same treatment as `image/png` (e.g. an animation shown with `IPython.display.Image`). */
+  "image/gif"?: string;
   /**
    * Pandas DataFrame tables only (convert_notebooks.ts strips their `<style>` block);
    * other large HTML outputs are dropped at conversion time.
