@@ -21,6 +21,20 @@ const Wrapper = styled.span<{ $inline?: boolean }>`
   display: ${({ $inline }) => ($inline ? "inline" : "block")};
   margin-top: ${({ $inline }) => ($inline ? "0" : "1em")};
   margin-bottom: ${({ $inline }) => ($inline ? "0" : "1em")};
+
+  /* A display equation wider than the column (e.g. on a phone) scrolls on its own instead of
+     widening the whole page. The padding (taken out of the margin) keeps tall glyphs such as sum
+     limits from being clipped, since overflow-x: auto also clips vertically. */
+  ${({ $inline }) =>
+    !$inline &&
+    `
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25em 0;
+    margin-top: 0.75em;
+    margin-bottom: 0.75em;
+  `}
 `;
 
 const Math = ({
