@@ -47,8 +47,8 @@ export const projects: Project[] = [
       src: AvalancheLogo,
     },
     date: {
-      year: 2026,
-      month: 12,
+      year: 2024,
+      month: 3,
     },
   },
   {
