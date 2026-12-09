@@ -188,7 +188,7 @@ const Projects = ({
     <>
       <SEO
         title="Projects"
-        description="Software projects by Jelmar Gerritsen: Python astrodynamics library Apygee, peer-to-peer WebRTC games, Wikipedia graph visualisation and GIS maps."
+        description="Software projects by Jelmar Gerritsen: Python astrodynamics library apygee, browser-based avalanche simulation, peer-to-peer WebRTC games, Wikipedia graph visualisation and GIS maps."
         darkColor={DARK_COLORS.subtleBackground}
         lightColor={LIGHT_COLORS.subtleBackground}
       />

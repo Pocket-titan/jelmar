@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { StaticImageData } from "next/image";
 import ApygeeLogo from "public/images/projects/apygee_logo.jpg";
+import AvalancheLogo from "public/images/projects/avalanche_logo.png";
 import HexaflexImage from "public/images/projects/hexaflex_logo.png";
 import WikigraphImage from "public/images/projects/wikigraph_logo_new_w_1024.png";
 import WhcImage from "public/images/projects/whc.png";
@@ -23,7 +24,7 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    title: "Apygee",
+    title: "apygee",
     description:
       "A Python package for creating, manipulating and visualizing Kepler orbits.",
     tags: ["Python", "Astrodynamics"],
@@ -34,6 +35,20 @@ export const projects: Project[] = [
     date: {
       year: 2024,
       month: 5,
+    },
+  },
+  {
+    title: "avalanche",
+    description:
+      "A physically based slab avalanche simulation (written in Rust) that runs in the browser.",
+    tags: ["Rust", "Physics"],
+    url: "https://pocket-titan.github.io/avalanche/",
+    image: {
+      src: AvalancheLogo,
+    },
+    date: {
+      year: 2026,
+      month: 12,
     },
   },
   {
