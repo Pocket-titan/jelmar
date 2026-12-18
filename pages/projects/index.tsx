@@ -5,7 +5,6 @@ import DefaultLayout from "src/layouts/DefaultLayout";
 import ContentGrid from "components/ContentGrid";
 import MaxWidthWrapper from "components/MaxWidthWrapper";
 import Link from "components/Link";
-import { capitalize } from "ts/utils";
 import { projects, type Project } from "ts/projects";
 import ExternalLinkIcon from "@components/ExternalLinkIcon";
 import { sortBy } from "lodash";
@@ -147,7 +146,7 @@ const Project = ({ title, description, tags, url, image }: Project) => {
         <Left>
           <Top>
             <Title>
-              {capitalize(title)}
+              {title}
               {isExternal && <StyledExternalLinkIcon />}
             </Title>
             {tags.length > 0 && (
@@ -188,7 +187,7 @@ const Projects = ({
     <>
       <SEO
         title="Projects"
-        description="Software projects by Jelmar Gerritsen: Python astrodynamics library apygee, browser-based avalanche simulation, peer-to-peer WebRTC games, Wikipedia graph visualisation and GIS maps."
+        description="Software projects by Jelmar Gerritsen: interactive solar system viewer planetarium, Python astrodynamics library apygee, browser-based avalanche simulation, peer-to-peer WebRTC games, Wikipedia graph visualisation and GIS maps."
         darkColor={DARK_COLORS.subtleBackground}
         lightColor={LIGHT_COLORS.subtleBackground}
       />

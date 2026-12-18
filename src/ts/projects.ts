@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { StaticImageData } from "next/image";
 import ApygeeLogo from "public/images/projects/apygee_logo.jpg";
 import AvalancheLogo from "public/images/projects/avalanche_logo.png";
+import PlanetariumLogo from "public/images/projects/planetarium_logo.png";
 import HexaflexImage from "public/images/projects/hexaflex_logo.png";
 import WikigraphImage from "public/images/projects/wikigraph_logo_new_w_1024.png";
 import WhcImage from "public/images/projects/whc.png";
@@ -23,6 +24,20 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    title: "planetarium",
+    description:
+      "Interactive solar system viewer using threejs, based on data from DE440, Astronomy Engine, JPL Small-Body Database and CelesTrak.",
+    tags: ["Astrodynamics"],
+    url: "https://pocket-titan.github.io/planetarium",
+    image: {
+      src: PlanetariumLogo,
+    },
+    date: {
+      year: 2026,
+      month: 12,
+    },
+  },
   {
     title: "apygee",
     description:
