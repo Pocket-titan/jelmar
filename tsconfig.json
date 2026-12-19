@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "es5",
+    "target": "es2017",
     "lib": [
       "dom",
       "dom.iterable",
@@ -23,33 +23,38 @@
       }
     ],
     "paths": {
+      "src/*": [
+        "./src/*"
+      ],
+      "public/*": [
+        "./public/*"
+      ],
       "@components/*": [
-        "src/components/*"
+        "./src/components/*"
       ],
       "components/*": [
-        "src/components/*"
+        "./src/components/*"
       ],
       "@layouts/*": [
-        "src/layouts/*"
+        "./src/layouts/*"
       ],
       "layouts/*": [
-        "src/layouts/*"
+        "./src/layouts/*"
       ],
       "@app/*": [
         "./app/*"
       ],
       "@ts/*": [
-        "src/ts/*"
+        "./src/ts/*"
       ],
       "ts/*": [
-        "src/ts/*"
+        "./src/ts/*"
       ],
       "@/*": [
         "./app/*"
       ]
     },
-    "rootDir": ".",
-    "baseUrl": "."
+    "rootDir": "."
   },
   "include": [
     "next-env.d.ts",

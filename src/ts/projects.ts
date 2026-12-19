@@ -25,7 +25,7 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    title: "planetarium",
+    title: "Planetarium",
     description:
       "Interactive solar system viewer using threejs, based on data from DE440, Astronomy Engine, JPL Small-Body Database and CelesTrak.",
     tags: ["Astrodynamics"],
@@ -39,7 +39,7 @@ export const projects: Project[] = [
     },
   },
   {
-    title: "apygee",
+    title: "Apygee",
     description:
       "A Python package for creating, manipulating and visualizing Kepler orbits.",
     tags: ["Python", "Astrodynamics"],
@@ -53,7 +53,7 @@ export const projects: Project[] = [
     },
   },
   {
-    title: "avalanche",
+    title: "Avalanche",
     description:
       "A physically based slab avalanche simulation (written in Rust) that runs in the browser.",
     tags: ["Rust", "Physics"],

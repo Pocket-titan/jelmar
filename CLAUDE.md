@@ -147,7 +147,7 @@ copy button + merge/diff view via `oldValue`), `blockquote` → `Quote`, `h1..h4
 ## Path aliases (tsconfig.json)
 
 `@components/*` & `components/*` → `src/components/*`; `@layouts/*` & `layouts/*` →
-`src/layouts/*`; `@ts/*` & `ts/*` → `src/ts/*`. Both prefixed and bare forms are used
+`src/layouts/*`; `@ts/*` & `ts/*` → `src/ts/*`; `src/*` and `public/*` map to themselves (no `baseUrl`, deprecated in TS 6, so bare `src/...` / `public/...` imports need these entries). Both prefixed and bare forms are used
 interchangeably across the codebase. `@app/*` / `@/*` → `./app/*` (does not exist).
 
 ## Conventions & gotchas
@@ -174,7 +174,7 @@ interchangeably across the codebase. `@app/*` / `@/*` → `./app/*` (does not ex
   (bio, project text) for AI purposes — the owner's wording is intentional; use metadata instead.
 - `src/components/MDXContent/SSRCode/` is an empty placeholder (see README TODO about SSR-ing
   CodeMirror/Temml to cut client bundle weight).
-- `target: "es5"` in tsconfig; keep that in mind for the compiled `script.ts`.
+- `target: "es2017"` in both tsconfigs (`es5` is deprecated in TS 6); the compiled `script.ts` ships modern syntax (async/await, arrow fns, classes).
 
 ## Suggestions to make this repo easier to work in
 
